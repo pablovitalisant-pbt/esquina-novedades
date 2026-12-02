@@ -85,3 +85,13 @@ test.each(['efectivo', 'transferencia'])(
     expect(registrarCobroPedido).not.toHaveBeenCalled();
     expect(usuarioSistema).not.toHaveBeenCalled();
   });
+
+test('pago MP tardío sobre pedido cobrado a mano tras abrir el link: solo deja motivo de revisión', async () => {
+  const id = await crear({ estado: 'pagado', metodo: 'transferencia' });
+  await sql`UPDATE pedidos SET mp_init_point = 'https://www.mercadopago.com/x' WHERE id = ${id}`;
+  await pagoAprobado(id, { id: 555, transaction_amount: 1000, currency_id: 'CLP' });
+  const [f] = await sql`SELECT estado, mp_payment_id, mp_revision_motivo FROM pedidos WHERE id = ${id}`;
+  expect(f.estado).toBe('pagado');
+  expect(f.mp_payment_id).toBeNull();
+  expect(f.mp_revision_motivo).toMatch(/reembolsar/);
+});

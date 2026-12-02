@@ -47,7 +47,16 @@ export async function pagoAprobado(
       AND COALESCE(to_jsonb(pedidos)->>'metodo_pago', '') NOT IN ('efectivo', 'transferencia')
     RETURNING estado, total, caja_movimiento_id
   `;
-  if (rows.length === 0) return marcarRevision(pedidoId, 'Segundo pago aprobado para el mismo pedido');
+  if (rows.length === 0) {
+    // Cobrado a mano tras abrir el link de MP: si MP también cobró, solo se avisa
+    // (motivo visible en /pedidos); el estado y el stock no se tocan.
+    await sql`
+      UPDATE pedidos SET mp_revision_motivo = ${`Pago MP ${pid} sobre pedido ya cobrado manualmente: revisar y reembolsar`}
+      WHERE id = ${pedidoId} AND mp_init_point IS NOT NULL AND mp_payment_id IS NULL
+        AND metodo_pago IN ('efectivo', 'transferencia') AND mp_revision_motivo IS NULL
+    `;
+    return marcarRevision(pedidoId, 'Segundo pago aprobado para el mismo pedido');
+  }
 
   const { estado, total, caja_movimiento_id } = rows[0];
   if (Number(pago.transaction_amount) !== Number(total) || pago.currency_id !== 'CLP') {

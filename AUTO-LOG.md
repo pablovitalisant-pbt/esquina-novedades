@@ -420,3 +420,7 @@ Una entrada por slice. Programador: `claude-deep` (DeepSeek v4 flash) vía Power
 - Programador: deep (deepseek-flash). Desvio: la primera entrega omitio el guard MP, dejo el flag sin validar en el servidor y agrego un enlace "Link de pago MP" no pedido; el Director lo detecto en la revision del diff y se corrigio en el ajuste m1-fix.
 - Verificacion del Director: tsc 0, lint 0, build 0; jest completo en paralelo 306/307 suites: solo catalogo-precio-override fallo por contencion de la BD TEST compartida y paso 11/11 aislada.
 - Flag pedido-marcar-pagado=false. Gate: activarlo = UAT de Pablo.
+
+## 2026-12-02 - Fix: fondo legible en resultados del buscador (nota de venta)
+- Programador: Director directo (cambio de 2 lineas). Resultados productos/clientes: hover/seleccion pasan de --accent a --muted (+borde --primary).
+- Verificacion DT: tsc 0, lint 0, build 0, jest 307/307 (2605). Commit ef61063, push a main.

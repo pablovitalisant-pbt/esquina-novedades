@@ -986,7 +986,7 @@ export function PrenotaDetallePage({ initialData }: { session: SessionProp; para
                   <button
                     key={c.id}
                     onClick={() => asignarCliente(c)}
-                    className="text-left p-3 rounded-card border border-border hover:bg-[var(--accent)]"
+                    className="text-left p-3 rounded-card border border-border hover:bg-[var(--muted)]"
                   >
                     <span className="font-medium">{c.nombre}</span>
                     {c.telefono && <span className="text-[var(--body-subtle)] ml-2">{c.telefono}</span>}
@@ -1038,7 +1038,7 @@ export function PrenotaDetallePage({ initialData }: { session: SessionProp; para
               <button
                 key={prod.codigo}
                 onClick={() => agregarProducto(prod)}
-                className={`text-left p-3 rounded-card border flex items-center justify-between gap-3 ${index === highlightedIndex ? 'border-[var(--primary)] bg-[var(--accent)]' : 'border-border hover:bg-[var(--accent)]'}`}
+                className={`text-left p-3 rounded-card border flex items-center justify-between gap-3 ${index === highlightedIndex ? 'border-[var(--primary)] bg-[var(--muted)]' : 'border-border hover:bg-[var(--muted)]'}`}
               >
                 <div className="flex-1 min-w-0">
                   <div className="font-mono text-xs text-[var(--body)]">{prod.codigo}</div>

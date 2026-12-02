@@ -181,6 +181,18 @@ describe('PedidosPage — M1 marcar como pagado', () => {
     expect(screen.getByRole('button', { name: 'Confirmar cobro' })).toBeInTheDocument();
   });
 
+  it('metodo mercadopago con link abierto y sin pago: ofrece "Marcar como pagado"', async () => {
+    flagsMock['pedido-marcar-pagado'] = true;
+    await abrir({ ...SIN_METODO, metodo_pago: 'mercadopago', mp_init_point: 'https://www.mercadopago.com/checkout/pref-1' });
+    expect(screen.getByRole('button', { name: 'Marcar como pagado' })).toBeInTheDocument();
+  });
+
+  it('metodo mercadopago con mp_payment_id: no ofrece la acción', async () => {
+    flagsMock['pedido-marcar-pagado'] = true;
+    await abrir({ ...SIN_METODO, metodo_pago: 'mercadopago', mp_payment_id: '999' });
+    expect(screen.queryByRole('button', { name: 'Marcar como pagado' })).not.toBeInTheDocument();
+  });
+
   it('no expone ningún link de pago MP', async () => {
     flagsMock['pedido-marcar-pagado'] = true;
     await abrir({ ...SIN_METODO, mp_init_point: 'https://www.mercadopago.com/checkout/pref-1' });

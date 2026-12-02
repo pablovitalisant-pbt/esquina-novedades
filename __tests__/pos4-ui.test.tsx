@@ -141,7 +141,7 @@ describe('2026-11-10 — panel POS compacto', () => {
     const linea = within(aside).getByTestId('pos-linea-P1');
     expect(within(linea).getByText('Cubo Rubik 3x3')).toBeTruthy();
     expect(within(linea).getByText(/P1 · \$1\.000 \/ unidad/)).toBeTruthy();
-    expect(within(linea).getByTestId('pos-cantidad-P1').textContent).toBe('2');
+    expect(within(linea).getByTestId('pos-cantidad-P1')).toHaveValue('2');
     expect(within(linea).getByText('$2.000')).toBeTruthy();
     expect(within(linea).getByRole('button', { name: 'Alternar precio por menor o por mayor' })).toBeTruthy();
   });
@@ -163,7 +163,7 @@ describe('2026-11-10 — panel POS compacto', () => {
     expect(within(panel).getByRole('button', { name: /Guardar \/ Imprimir/ })).toBeTruthy();
     const linea = within(panel).getByTestId('pos-linea-P1');
     expect(within(linea).getByText('Cubo Rubik 3x3')).toBeTruthy();
-    expect(within(linea).getByTestId('pos-cantidad-P1').textContent).toBe('2');
+    expect(within(linea).getByTestId('pos-cantidad-P1')).toHaveValue('2');
     expect(within(linea).getByRole('button', { name: 'Quitar una unidad de Cubo Rubik 3x3' })).toBeTruthy();
     expect(within(linea).getByRole('button', { name: 'Agregar una unidad de Cubo Rubik 3x3' })).toBeTruthy();
     expect(within(linea).getByRole('button', { name: 'Quitar Cubo Rubik 3x3' })).toBeTruthy();

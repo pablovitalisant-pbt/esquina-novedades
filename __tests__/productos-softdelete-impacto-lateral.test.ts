@@ -113,7 +113,8 @@ describe('filtro activo en listados', () => {
   // Ampliacion del contrato (2026-09-12): 3 archivos mas que listan productos.
   test('ubicaciones (bodega, rama online) filtra activo y conserva el LEFT JOIN', () => {
     const src = leer('app/api/ubicaciones/route.ts');
-    expect(src).toMatch(/p\.activo\s*=\s*true/i);
+    // por defecto solo activos; `ocultos` (solo admin) invierte el filtro
+    expect(src).toMatch(/p\.activo\s*=\s*\$\{!ocultos\}/);
     // el join con ubicaciones_bodega NO debe romperse al agregar el filtro
     expect(src).toMatch(/LEFT JOIN ubicaciones_bodega u ON u\.codigo = p\.codigo/i);
   });

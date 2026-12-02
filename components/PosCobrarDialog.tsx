@@ -264,12 +264,12 @@ export function PosCobrarDialog({
               />
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {FORMAS.map(f => (
                 <Button
                   key={f.id}
-                  variant={forma === f.id ? 'brand' : 'outline'}
-                  className="h-14 flex-col gap-0 text-xs font-black"
+                  variant={forma === f.id ? 'default' : 'outline'}
+                  className={`h-16 flex-col gap-0 px-2 text-base font-black ${forma === f.id ? 'ring-2 ring-[var(--accent)]' : ''}`}
                   data-testid={`pos-forma-${f.id}`}
                   aria-pressed={forma === f.id}
                   onClick={() => cambiarForma(f.id)}

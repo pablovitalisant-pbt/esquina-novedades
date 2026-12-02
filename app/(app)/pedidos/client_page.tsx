@@ -89,11 +89,11 @@ function puedeConfirmarCobro(p: Pedido, permitirSinMetodo = false): boolean {
     return p.caja_movimiento_id == null
       && (p.estado === 'pendiente_pago' || p.estado === 'pagado' || p.estado === 'convertido');
   }
+  // 'mercadopago' sin pago aprobado: el cliente tocó el link pero pagó por otra vía.
   return permitirSinMetodo
-    && p.metodo_pago == null
+    && (p.metodo_pago == null ? !p.mp_init_point : p.metodo_pago === 'mercadopago')
     && p.estado === 'pendiente_pago'
     && p.stock_reservado === true
-    && !p.mp_init_point
     && !p.mp_payment_id
     && p.caja_movimiento_id == null;
 }
@@ -355,7 +355,7 @@ export function PedidosPage({ session }: { session: SessionProp }) {
                       </span>
                     )}
                     {p.metodo_pago && (
-                      <span>Medio de pago: {p.metodo_pago === 'efectivo' ? 'Efectivo' : 'Transferencia'}</span>
+                      <span>Medio de pago: {({ efectivo: 'Efectivo', transferencia: 'Transferencia', mercadopago: 'Mercado Pago' } as Record<string, string>)[p.metodo_pago] ?? p.metodo_pago}</span>
                     )}
                   </div>
                   {(p.mp_payment_id || p.mp_revision_motivo) && (
@@ -450,7 +450,7 @@ export function PedidosPage({ session }: { session: SessionProp }) {
                         metodo={p.metodo_pago === 'efectivo' || p.metodo_pago === 'transferencia'
                           ? p.metodo_pago
                           : null}
-                        etiqueta={marcarPagado && p.metodo_pago == null ? 'Marcar como pagado' : undefined}
+                        etiqueta={marcarPagado && p.metodo_pago !== 'efectivo' && p.metodo_pago !== 'transferencia' ? 'Marcar como pagado' : undefined}
                         confirmacion={p.confirmacion
                           ? { ...p.confirmacion, referencia: p.confirmacion.referencia ?? undefined }
                           : undefined}

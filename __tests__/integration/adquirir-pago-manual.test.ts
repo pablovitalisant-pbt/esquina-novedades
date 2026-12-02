@@ -186,3 +186,24 @@ test('reintento idéntico con método → reintento; con otro método → confli
   expect(await adquirir(id, 1000, 'TRF-RETRY-1')).toBe('reintento'); // sin método: usa el del pedido
   expect(await pagosDe(id)).toHaveLength(1);
 });
+
+// Cliente que tocó "Pagar con Mercado Pago" pero pagó por otra vía: sin pago de
+// MP, el admin puede cobrarlo y el método pasa al que elige.
+test('metodo mercadopago con link abierto y sin pago: el admin lo cobra y cambia el método', async () => {
+  const id = await crearPedido({
+    metodoPago: 'mercadopago', mpInitPoint: 'https://www.mercadopago.com/checkout/pref-2',
+  });
+
+  expect(await adquirirCon(id, { metodo: 'transferencia', referencia: 'TRF-MP-3' })).toBe('adquirido');
+  expect(await estadoEnDb(id)).toMatchObject({ estado: 'pagado', metodo_pago: 'transferencia' });
+  expect(await pagosDe(id)).toHaveLength(1);
+});
+
+test('metodo mercadopago sin elección del admin, o con mp_payment_id: conflicto', async () => {
+  const a = await crearPedido({ metodoPago: 'mercadopago', mpInitPoint: 'https://www.mercadopago.com/x' });
+  expect(await adquirirCon(a, { referencia: 'TRF-MP-4' })).toBe('conflicto');
+  const b = await crearPedido({ metodoPago: 'mercadopago', mpInitPoint: 'https://www.mercadopago.com/x', mpPaymentId: '777' });
+  expect(await adquirirCon(b, { metodo: 'transferencia', referencia: 'TRF-MP-5' })).toBe('conflicto');
+  expect(await pagosDe(a)).toHaveLength(0);
+  expect(await pagosDe(b)).toHaveLength(0);
+});

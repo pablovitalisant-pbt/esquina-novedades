@@ -132,12 +132,12 @@ describe('POS pos2 — flujo con mouse', () => {
     render(<PosPage session={session} />);
 
     fireEvent.click(await screen.findByTestId('pos-producto-GL1'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveValue('1'));
     expect(state.notasCreadas).toBe(1);
     expect(screen.getByTestId('pos-total')).toHaveTextContent('1.000');
 
     fireEvent.click(screen.getByLabelText('Agregar una unidad de Producto A'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveTextContent('2'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveValue('2'));
     expect(screen.getByTestId('pos-total')).toHaveTextContent('2.000');
 
     const linea = screen.getByTestId('pos-linea-GL1');
@@ -199,7 +199,7 @@ describe('POS pos2 — race y teclado', () => {
     const state = servidor([GL1]);
     render(<PosPage session={session} />);
     fireEvent.click(await screen.findByTestId('pos-producto-GL1'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveValue('1'));
 
     fireEvent.change(buscar(), { target: { value: 'GL' } });
     fireEvent.keyDown(buscar(), { key: '+' });
@@ -207,7 +207,7 @@ describe('POS pos2 — race y teclado', () => {
 
     fireEvent.change(buscar(), { target: { value: '' } });
     fireEvent.keyDown(document.body, { key: '+' });
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveTextContent('2'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-GL1')).toHaveValue('2'));
   });
 
   it('F9 abre COBRAR; Supr quita la línea seleccionada', async () => {
@@ -342,10 +342,10 @@ describe('POS pos2 — bugs de QA visual (teclado real)', () => {
     render(<PosPage session={session} />);
 
     fireEvent.click(await screen.findByTestId('pos-producto-QA-001'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveValue('1'));
     fireEvent.click(screen.getByTestId('pos-producto-QA-001'));
 
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveTextContent('2'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveValue('2'));
     expect(state.posts).toHaveLength(1);
     expect(screen.getAllByTestId('pos-linea-QA-001')).toHaveLength(1);
     expect(state.patches[state.patches.length - 1]).toMatchObject({ unidades: 2 });
@@ -356,9 +356,9 @@ describe('POS pos2 — bugs de QA visual (teclado real)', () => {
     render(<PosPage session={session} />);
 
     fireEvent.click(await screen.findByTestId('pos-producto-QA-001'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-001')).toHaveValue('1'));
     fireEvent.click(screen.getByTestId('pos-producto-QA-004'));
-    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-004')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('pos-cantidad-QA-004')).toHaveValue('1'));
     // El bloqueo anti doble-click se libera al terminar el request.
     const libre = () => waitFor(() =>
       expect(screen.getByLabelText('Agregar una unidad de Goma')).not.toBeDisabled());

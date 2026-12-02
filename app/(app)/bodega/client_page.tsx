@@ -24,6 +24,8 @@ export function BodegaClient({ session }: { session: SessionProp }) {
   const hasSearch = search.trim().length >= 2;
   const [soloStock, setSoloStock] = useState(false);
   const [soloNuevo, setSoloNuevo] = useState(false);
+  const [verOcultos, setVerOcultos] = useState(false);
+  const [cambiandoVisibilidad, setCambiandoVisibilidad] = useState(false);
 
   const [selectedUbi, setSelectedUbi] = useState<UbicacionBodegaAgrupada | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -58,6 +60,7 @@ export function BodegaClient({ session }: { session: SessionProp }) {
           ...(search && { search }),
           ...(soloStock && { soloStock: 'true' }),
           ...(soloNuevo && { soloNuevo: 'true' }),
+          ...(verOcultos && { ocultos: 'true' }),
         });
 
         const res = await fetch(`/api/ubicaciones?${queryParams.toString()}`);
@@ -73,11 +76,31 @@ export function BodegaClient({ session }: { session: SessionProp }) {
     }, 250);
     
     return () => clearTimeout(timer);
-  }, [search, soloStock, soloNuevo]);
+  }, [search, soloStock, soloNuevo, verOcultos]);
 
   const openDrawer = (ubi: UbicacionBodegaAgrupada) => {
     setSelectedUbi(ubi);
     setDrawerOpen(true);
+  };
+
+  // Ocultar = soft-delete (activo=false); reactivar lo deshace. Se conserva todo el historial.
+  const cambiarVisibilidad = async (ubi: UbicacionBodegaAgrupada) => {
+    if (!ubi.producto_id) return;
+    const reactivar = verOcultos;
+    if (!reactivar && !confirm(`¿Ocultar ${ubi.codigo}? Desaparece de bodega, POS y tienda; el historial se conserva.`)) return;
+    setCambiandoVisibilidad(true);
+    try {
+      const res = await fetch(`/api/productos/${ubi.producto_id}/${reactivar ? 'reactivar' : 'eliminar'}`, { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || 'No se pudo cambiar la visibilidad');
+      toast.success(reactivar ? 'Producto reactivado' : 'Producto oculto');
+      setUbicaciones(prev => prev.filter(u => u.codigo !== ubi.codigo));
+      setDrawerOpen(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo cambiar la visibilidad');
+    } finally {
+      setCambiandoVisibilidad(false);
+    }
   };
 
   const handleUbicacionSaved = (updated: UbicacionBodegaAgrupada) => {
@@ -120,6 +143,12 @@ export function BodegaClient({ session }: { session: SessionProp }) {
             <input type="checkbox" className="w-4 h-4 rounded border-[var(--border)] text-[var(--primary)] focus:ring-[var(--ring)]" checked={soloNuevo} onChange={(e) => setSoloNuevo(e.target.checked)} />
             Solo nuevos ✨
           </label>
+          {esAdmin && (
+            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input type="checkbox" className="w-4 h-4 rounded border-[var(--border)] text-[var(--primary)] focus:ring-[var(--ring)]" checked={verOcultos} onChange={(e) => setVerOcultos(e.target.checked)} />
+              Ver ocultos 🙈
+            </label>
+          )}
         </div>
         {hasSearch && (
           <div className="text-xs text-[var(--body)] font-medium mt-3 text-right">
@@ -199,6 +228,16 @@ export function BodegaClient({ session }: { session: SessionProp }) {
                   onSaved={handleUbicacionSaved}
                   session={session}
                 />
+                {esAdmin && selectedUbi.producto_id && (
+                  <Button
+                    variant={verOcultos ? 'default' : 'outline'}
+                    className="w-full"
+                    disabled={cambiandoVisibilidad}
+                    onClick={() => cambiarVisibilidad(selectedUbi)}
+                  >
+                    {verOcultos ? 'Reactivar producto' : 'Ocultar producto'}
+                  </Button>
+                )}
                 </div>
               </>
             )}

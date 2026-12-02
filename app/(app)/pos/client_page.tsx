@@ -255,10 +255,11 @@ export function PosPage({ session }: { session: SessionProp }) {
     }
   });
 
-  const cambiarCantidad = (item: ItemNota, delta: number) => {
-    if (!notaId) return;
-    const nueva = Number(item.unidades) + delta;
-    if (nueva < 1) return;
+  const cambiarCantidad = (item: ItemNota, delta: number) =>
+    fijarCantidad(item, Number(item.unidades) + delta);
+
+  const fijarCantidad = (item: ItemNota, nueva: number) => {
+    if (!notaId || !Number.isInteger(nueva) || nueva < 1 || nueva === Number(item.unidades)) return;
     conBloqueo(async () => {
       const res = await fetch(`/api/notas-venta/${notaId}/items/${item.id}`, {
         method: 'PATCH',
@@ -495,9 +496,14 @@ export function PosPage({ session }: { session: SessionProp }) {
           >
             <Minus className="w-5 h-5 lg:w-3 lg:h-3" />
           </Button>
-          <span className="min-w-10 text-center text-xl font-extrabold lg:min-w-6 lg:text-sm" data-testid={`pos-cantidad-${item.codigo}`}>
-            {Number(item.unidades)}
-          </span>
+          <CantidadInput
+            key={`${item.id}-${Number(item.unidades)}`}
+            valor={Number(item.unidades)}
+            codigo={item.codigo}
+            disabled={busy}
+            onCommit={(n) => fijarCantidad(item, n)}
+            onDone={() => searchRef.current?.focus()}
+          />
           <Button
             size="icon"
             variant="outline"
@@ -615,6 +621,7 @@ export function PosPage({ session }: { session: SessionProp }) {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-[var(--body-subtle)]" />
           <input
             ref={searchRef}
+            autoFocus
             type="text"
             placeholder="Buscar por código o descripción…"
             value={query}
@@ -736,5 +743,32 @@ export function PosPage({ session }: { session: SessionProp }) {
         onPagado={aplicado => setPagado(p => p + aplicado)}
       />
     </div>
+  );
+}
+
+/** Cantidad editable: escribe y Enter/blur confirma; valor inválido vuelve al anterior. */
+function CantidadInput({ valor, codigo, disabled, onCommit, onDone }: {
+  valor: number; codigo: string; disabled: boolean;
+  onCommit: (n: number) => void; onDone: () => void;
+}) {
+  const [txt, setTxt] = useState(String(valor));
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={txt}
+      disabled={disabled}
+      data-testid={`pos-cantidad-${codigo}`}
+      aria-label={`Cantidad de ${codigo}`}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setTxt(e.target.value.replace(/\D/g, '').slice(0, 5))}
+      onBlur={() => { const n = Number(txt); if (n >= 1) onCommit(n); else setTxt(String(valor)); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); onDone(); }
+        else if (e.key === 'Escape') { setTxt(String(valor)); e.currentTarget.blur(); onDone(); }
+      }}
+      className="h-12 w-16 rounded-md border border-[var(--border)] bg-[var(--card)] text-center text-xl font-extrabold lg:h-6 lg:w-12 lg:text-sm"
+    />
   );
 }

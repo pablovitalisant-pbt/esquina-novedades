@@ -67,6 +67,7 @@ export interface UbicacionBodega {
 }
 
 export interface UbicacionBodegaAgrupada {
+  producto_id?: number;
   codigo: string;
   detalle: string | null;
   producto_imagen_url: string | null;

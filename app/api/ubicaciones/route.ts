@@ -13,6 +13,8 @@ export async function GET(request: Request) {
   const search = searchParams.get('search')?.toLowerCase() || '';
   const soloStock = searchParams.get('soloStock') === 'true';
   const soloNuevo = searchParams.get('soloNuevo') === 'true';
+  // Ocultos (soft-delete): solo admin; lista únicamente los activo = false.
+  const ocultos = searchParams.get('ocultos') === 'true' && session.user.rol === 'admin';
 
   if (!empresaId) return NextResponse.json({ error: "Falta empresa_id" }, { status: 400 });
 
@@ -26,6 +28,7 @@ export async function GET(request: Request) {
 
     const rows = await sql`
       SELECT
+        p.id as producto_id,
         p.codigo,
         p.detalle,
         p.imagen_url as producto_imagen_url,
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
       FROM productos p
       LEFT JOIN ubicaciones_bodega u ON u.codigo = p.codigo AND u.empresa_id = p.empresa_id
       WHERE p.empresa_id = ${eid}
-        AND p.activo = true
+        AND p.activo = ${!ocultos}
         AND (${search} = '' OR LOWER(p.codigo) LIKE ${searchPattern} OR LOWER(p.detalle) LIKE ${searchPattern})
         AND (${soloStock} = false OR p.saldo > 0)
         AND (${soloNuevo} = false OR p.es_nuevo = true)

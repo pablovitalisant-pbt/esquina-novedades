@@ -45,19 +45,22 @@ export async function adquirirPagoManual({
     const rows = await sql`
       WITH p AS (
         UPDATE pedidos SET estado = 'pagado',
-          metodo_pago = COALESCE(metodo_pago, ${elegido}::text)
+          metodo_pago = (CASE WHEN metodo_pago = 'mercadopago' THEN ${elegido}::text ELSE COALESCE(metodo_pago, ${elegido}::text) END)
         WHERE id = ${pedidoId}::uuid
           AND estado = 'pendiente_pago'
           AND stock_reservado
           AND expira_en > NOW()
-          -- M1: con rastro de Mercado Pago el cobro manual no aplica.
-          AND mp_init_point IS NULL AND mp_payment_id IS NULL
-          AND (${elegido}::text IS NULL OR metodo_pago IS NULL OR metodo_pago = ${elegido}::text)
-          AND COALESCE(metodo_pago, ${elegido}::text) IN ('efectivo', 'transferencia')
+          -- Con un pago de Mercado Pago el cobro manual no aplica. Solo el link
+          -- abierto (metodo 'mercadopago', sin pago) se puede reemplazar por el
+          -- método que elige el admin (cliente que pagó por otra vía).
+          AND mp_payment_id IS NULL
+          AND (mp_init_point IS NULL OR metodo_pago = 'mercadopago')
+          AND (${elegido}::text IS NULL OR metodo_pago IS NULL OR metodo_pago = 'mercadopago' OR metodo_pago = ${elegido}::text)
+          AND (CASE WHEN metodo_pago = 'mercadopago' THEN ${elegido}::text ELSE COALESCE(metodo_pago, ${elegido}::text) END) IN ('efectivo', 'transferencia')
           AND total = ${monto}::int
           AND (
-            (COALESCE(metodo_pago, ${elegido}::text) = 'transferencia' AND ${ref}::text IS NOT NULL)
-            OR (COALESCE(metodo_pago, ${elegido}::text) = 'efectivo' AND ${ref}::text IS NULL)
+            ((CASE WHEN metodo_pago = 'mercadopago' THEN ${elegido}::text ELSE COALESCE(metodo_pago, ${elegido}::text) END) = 'transferencia' AND ${ref}::text IS NOT NULL)
+            OR ((CASE WHEN metodo_pago = 'mercadopago' THEN ${elegido}::text ELSE COALESCE(metodo_pago, ${elegido}::text) END) = 'efectivo' AND ${ref}::text IS NULL)
           )
           AND EXISTS (
             SELECT 1 FROM caja_cuentas c

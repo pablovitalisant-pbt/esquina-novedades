@@ -36,6 +36,7 @@ export function PrenotasPage({ session }: { session: SessionProp }) {
   const [prenotas, setPrenotas] = useState<Prenota[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
   const [pagarNotaId, setPagarNotaId] = useState<number | null>(null);
   // Reloj solo tras hidratar (BUG-009): nunca en el render de servidor.
   const [hoyClave, setHoyClave] = useState<string | null>(null);
@@ -109,10 +110,15 @@ export function PrenotasPage({ session }: { session: SessionProp }) {
     }
   };
 
+  // Filtro por cliente: sin tildes ni mayúsculas.
+  const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const q = norm(busqueda.trim());
+  const filtradas = q ? prenotas.filter(n => norm(n.nombre_cliente ?? '').includes(q)) : prenotas;
+
   const porDia = (flags as Record<string, boolean>)['notas-venta-por-dia'] === true;
   const grupos = porDia && hoyClave
-    ? agruparPorDia(prenotas, hoyClave)
-    : [{ clave: 'todas', etiqueta: '', activas: prenotas.length, total: 0, notas: prenotas }];
+    ? agruparPorDia(filtradas, hoyClave)
+    : [{ clave: 'todas', etiqueta: '', activas: filtradas.length, total: 0, notas: filtradas }];
 
   return (
     <div className="flex flex-col gap-6 fade-in zoom-in-95 duration-200">
@@ -127,15 +133,24 @@ export function PrenotasPage({ session }: { session: SessionProp }) {
         </Button>
       </div>
 
+      <input
+        type="search"
+        value={busqueda}
+        onChange={e => setBusqueda(e.target.value)}
+        placeholder="Buscar por cliente…"
+        aria-label="Buscar notas por cliente"
+        className="h-12 w-full rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-base focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+      />
+
       {loading ? (
         <div className="flex flex-col gap-3 animate-pulse">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="h-24 bg-[var(--muted)] rounded-card" />
           ))}
         </div>
-      ) : prenotas.length === 0 ? (
+      ) : filtradas.length === 0 ? (
         <div className="border rounded-card p-8 bg-[var(--card)] shadow-sm text-center text-[var(--body-subtle)]">
-          No hay notas de venta
+          {prenotas.length === 0 ? 'No hay notas de venta' : 'Ningún cliente coincide con la búsqueda'}
         </div>
       ) : (
         <div className={porDia ? 'flex flex-col gap-6 pb-12' : 'flex flex-col gap-3 pb-12'}>

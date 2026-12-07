@@ -171,3 +171,7 @@ jest (liberarReservasVencidas toca la BD TEST compartida).
 ## Contador de slices desde el ultimo ponytail audit (vigente)
 
 0 (ultimo audit: `docs/audits/ponytail-audit-2026-11-20.md`, sobre los 13 cortes desde el 2026-11-07). Limpieza hecha el mismo dia: A 384db32 (usuarioIdSesion + una consulta de pedidos), B 9ab60dd (lib/fechas.ts unico; titulos de nota, Caja, pagina publica del pedido y PDF en hora Chile), C (historial del mas reciente al mas antiguo, 'queda N' calculado hacia atras desde el saldo, truncado = 500 mas recientes con resumen rotulado). Contador desde el audit: 3 (A, B, C). Decision de Pablo (2026-11-20): NO corregir los 14 titulos de notas antiguas con fecha del dia siguiente; solo las nuevas salen bien.
+
+## Estado 2026-12-07
+- Ultimo slice: tienda-barra-fija (1d16d9c), en produccion.
+- Ultimo audit: ponytail/2026-12-07-tienda-barra-fija — docs/audits/ponytail-audit-2026-12-07.md. Pendiente lim1 (hallazgos aceptados + cache de jest en TEMP).

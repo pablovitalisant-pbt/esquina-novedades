@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FileText, PlusCircle, Trash2, ExternalLink, DollarSign } from 'lucide-react';
@@ -115,7 +115,7 @@ export function PrenotasPage({ session }: { session: SessionProp }) {
   const q = norm(busqueda.trim());
   const filtradas = q ? prenotas.filter(n => norm(n.nombre_cliente ?? '').includes(q)) : prenotas;
 
-  const porDia = (flags as Record<string, boolean>)['notas-venta-por-dia'] === true;
+  const porDia = banderas['notas-venta-por-dia'] === true;
   const grupos = porDia && hoyClave
     ? agruparPorDia(filtradas, hoyClave)
     : [{ clave: 'todas', etiqueta: '', activas: filtradas.length, total: 0, notas: filtradas }];
@@ -179,7 +179,7 @@ export function PrenotasPage({ session }: { session: SessionProp }) {
                           {prenota.tipo_documento}
                         </Badge>
                       )}
-                      {(flags as Record<string, boolean>)['notas-venta-modalidad'] === true && prenota.tipo && (
+                      {banderas['notas-venta-modalidad'] === true && prenota.tipo && (
                         <Badge variant="secondary" className="text-[10px]">
                           {etiquetaTipo(prenota.tipo)}
                         </Badge>

@@ -16,7 +16,7 @@ import { IngresosClient } from '@/app/(app)/bodega/ingresos/client_page';
 import { RUTAS_POR_ROL } from '@/lib/rutas-por-rol';
 import { useShareImage } from '@/hooks/useShareImage';
 import { Badge } from '@/components/ui/badge';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { AgregarANotaVentaModal } from '@/components/AgregarANotaVentaModal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { mensajeError } from '@/lib/errores';
@@ -37,7 +37,7 @@ export function ProductDrawer({ producto, session, open, onOpenChange, onUpdated
   const [prcVenta, setPrcVenta] = useState('');
   const [prcMinimo, setPrcMinimo] = useState('');
   const [editPrecioMayor, setEditPrecioMayor] = useState('');
-  const PRECIO_MAYOR_UI = (flags as Record<string, boolean>)['precio-mayorista-ui'] === true;
+  const PRECIO_MAYOR_UI = banderas['precio-mayorista-ui'] === true;
   const [categoria, setCategoria] = useState(producto?.categoria ?? '');
   const [categoriasDisponibles, setCategoriasDisponibles] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -328,7 +328,7 @@ export function ProductDrawer({ producto, session, open, onOpenChange, onUpdated
 
   const empresaOperacion = session.empresas?.length === 1 ? Number(session.empresas[0]) : 0;
   const puedeIngresar =
-    (flags as Record<string, boolean>)['precios-ingreso-stock'] === true &&
+    banderas['precios-ingreso-stock'] === true &&
     (RUTAS_POR_ROL[session.rol] ?? []).includes('/bodega') &&
     empresaOperacion > 0 &&
     producto.empresa_id === empresaOperacion;

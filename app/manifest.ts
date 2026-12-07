@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { EMPRESA } from '@/lib/empresa';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: `Venta mayorista y al detalle en ${EMPRESA.ciudad}`,
     // Con el POS encendido, la app instalada abre en /pos (admin/vendedor);
     // bodeguero cae a /bodega por middleware.
-    start_url: (flags as Record<string, boolean>)['pos-v1'] === true ? '/pos' : '/precios',
+    start_url: banderas['pos-v1'] === true ? '/pos' : '/precios',
     display: 'standalone',
     background_color: '#21002F',
     theme_color: EMPRESA.colores.primario,

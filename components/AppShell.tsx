@@ -11,7 +11,7 @@ import type { SessionProp } from '@/types';
 import { AlertasProvider } from '@/contexts/AlertasContext';
 import { MarcaLogo } from '@/components/MarcaLogo';
 import { rutaInicio } from '@/lib/ruta-inicio';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export function AppShell({ children, session, puedeVerPagosApp = false }: { children: React.ReactNode, session: SessionProp, puedeVerPagosApp?: boolean }) {
   return (
@@ -23,7 +23,7 @@ export function AppShell({ children, session, puedeVerPagosApp = false }: { chil
           <Link href={
             session?.user?.rol === 'bodeguero'
               ? '/bodega'
-              : rutaInicio(session?.user?.rol, flags as Record<string, boolean>)
+              : rutaInicio(session?.user?.rol, banderas)
           } className="shrink-0">
             <MarcaLogo logoClassName="h-9 w-auto max-w-[170px]" />
           </Link>

@@ -3,7 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { sql } from '@/lib/db';
 import { TiendaPortada } from '@/components/TiendaPortada';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { rutaInicio } from '@/lib/ruta-inicio';
 import {
   getProductosTienda,
@@ -43,7 +43,7 @@ export default async function HomePage() {
   const session = await getServerSession(authOptions);
 
   if (session) {
-    redirect(rutaInicio(session.user.rol, flags as Record<string, boolean>));
+    redirect(rutaInicio(session.user.rol, banderas));
   }
 
   const [{ productos }, categorias, opcionesEntrega] = await Promise.all([

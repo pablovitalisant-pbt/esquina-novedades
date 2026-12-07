@@ -1,4 +1,4 @@
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export const REQUERIDAS = [
   'DATABASE_URL',
@@ -38,7 +38,7 @@ export function revisarEntorno(env: Entorno, pagoOnline: boolean): ResultadoEnto
 }
 
 export function validarEntorno(env: Entorno = process.env, log: LogEntorno = console): ResultadoEntorno {
-  const pagoOnline = Boolean((flags as Record<string, unknown>)['tienda-pago-online']);
+  const pagoOnline = Boolean(banderas['tienda-pago-online']);
   const resultado = revisarEntorno(env, pagoOnline);
 
   if (resultado.faltantes.length) {

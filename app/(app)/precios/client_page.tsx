@@ -11,7 +11,7 @@ import { Search, Eye, EyeOff, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { calcularMargen } from '@/lib/calcular-precio';
 import { reducirImagen, MAX_ENTRADA_BYTES, TIPOS_ACEPTADOS } from '@/lib/imagen-reducir';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 // ponytail: single-tenant (empresa única, migración 018)
 interface PreciosClientProps {
@@ -22,7 +22,7 @@ export function PreciosClient({ session }: PreciosClientProps) {
   const [crearPrecioMayor, setCrearPrecioMayor] = useState('');
   const [crearMinimoMayor, setCrearMinimoMayor] = useState('');
 
-  const paginado = (flags as Record<string, boolean>)['precios-paginados'] === true;
+  const paginado = banderas['precios-paginados'] === true;
   const requestId = useRef(0);
   // guard síncrono: el estado loadingMore no alcanza a reflejarse en doble clic
   const loadingMoreRef = useRef(false);

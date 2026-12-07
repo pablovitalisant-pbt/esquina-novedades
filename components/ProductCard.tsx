@@ -7,7 +7,7 @@ import { ImageWithFallback } from './ImageWithFallback';
 import { ClipboardList } from 'lucide-react';
 import { AgregarANotaVentaModal } from '@/components/AgregarANotaVentaModal';
 import { formatCLP } from '@/lib/utils';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 interface ProductCardProps {
   producto: Producto;
@@ -71,7 +71,7 @@ export function ProductCard({ producto, onClick, ocultarPrecios, rol }: ProductC
             <div className="text-xl font-semibold text-[var(--heading)] leading-none">
               {ocultarPrecios ? '••••' : producto.prcventa > 0 ? formatCLP(producto.prcventa) : '—'}
             </div>
-            {(flags as Record<string, boolean>)['precio-mayorista-ui'] === true && !ocultarPrecios && producto.precio_mayor != null && (
+            {banderas['precio-mayorista-ui'] === true && !ocultarPrecios && producto.precio_mayor != null && (
               <div className="text-xs text-[var(--body)] mt-1">Por mayor: {formatCLP(producto.precio_mayor)}</div>
             )}
           </div>

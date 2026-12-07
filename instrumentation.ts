@@ -1,8 +1,8 @@
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  if (!(flags as Record<string, unknown>)['env-validacion-arranque']) return;
+  if (!banderas['env-validacion-arranque']) return;
 
   const { validarEntorno } = await import('./lib/env');
   validarEntorno();

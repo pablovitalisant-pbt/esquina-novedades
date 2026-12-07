@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { puedeVenderMayor } from '@/lib/precio-mayor';
 import { useBusquedaClientes } from '@/hooks/useBusquedaClientes';
 import { agregarItem, crearNota, ErrorNota } from '@/lib/api-notas';
@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function AgregarANotaVentaModal({ open, onClose, producto }: Props) {
-  const MODALIDAD_UI = (flags as Record<string, boolean>)['notas-venta-modalidad'] === true;
+  const MODALIDAD_UI = banderas['notas-venta-modalidad'] === true;
   const puedeMayor = puedeVenderMayor(producto);
   const [prenotas, setPrenotas] = useState<Array<{ id: string | number; titulo: string }>>([]);
   const [prenotaId, setPrenotaId] = useState<string>('nueva');

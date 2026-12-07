@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { crearPreferenciaPedido } from '@/lib/pedidos/preferencia';
 import { mpAccessToken, siteUrl } from '@/lib/mercadopago/config';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { UUID_LAXA } from '@/lib/validacion';
 
 type PedidoPago = {
@@ -26,7 +26,7 @@ async function pagoConfigurado(): Promise<boolean> {
 }
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if ((flags as Record<string, boolean>)['pedido-pago-opcional'] !== true) {
+  if (banderas['pedido-pago-opcional'] !== true) {
     return NextResponse.json({ error: 'No disponible' }, { status: 404 });
   }
   const { id } = await params;

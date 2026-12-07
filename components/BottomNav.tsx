@@ -11,7 +11,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { signOut, useSession } from 'next-auth/react';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { RUTAS_POR_ROL } from '@/lib/rutas-por-rol';
 
 export function BottomNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boolean }) {
@@ -28,7 +28,7 @@ export function BottomNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boo
   const isBodeguero = rol === 'bodeguero';
   // Regla única de acceso a /pos (lib/rutas-por-rol.ts), no duplicada acá.
   const puedePos = !!rol && (RUTAS_POR_ROL[rol] ?? []).includes('/pos');
-  const mostrarPos = puedePos && (flags as Record<string, boolean>)['pos-v1'] === true;
+  const mostrarPos = puedePos && banderas['pos-v1'] === true;
 
   // w-14 (56 px) en vez de w-16: 6 botones caben en 360 px sin desbordar,
   // manteniendo el área tocable >= 44 px.
@@ -103,7 +103,7 @@ export function BottomNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boo
                   Ventas
                 </h3>
                 <div className="space-y-0">
-                  {(flags as Record<string, boolean>)['pos-v1'] && sheetLink('/pos', <ScanBarcode className="w-5 h-5" />, 'Punto de Venta', () => setVentasOpen(false))}
+                  {banderas['pos-v1'] && sheetLink('/pos', <ScanBarcode className="w-5 h-5" />, 'Punto de Venta', () => setVentasOpen(false))}
                   {sheetLink('/precios', <ShoppingCart className="w-5 h-5" />, 'Sala de Venta', () => setVentasOpen(false))}
                   {sheetLink('/notas-venta', <FileText className="w-5 h-5" />, 'Notas de Venta', () => setVentasOpen(false))}
                   {sheetLink('/clientes', <Users className="w-5 h-5" />, 'Clientes', () => setVentasOpen(false))}
@@ -151,7 +151,7 @@ export function BottomNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boo
                 <div className="space-y-0">
                   {sheetLink('/bodega', <Box className="w-5 h-5" />, 'Ubicaciones', () => setBodegaOpen(false))}
                   {sheetLink('/bodega/ingresos', <PackagePlus className="w-5 h-5" />, 'Ingreso de Mercadería', () => setBodegaOpen(false))}
-                  {(flags as Record<string, boolean>)['registro_notas_bodega_ui'] &&sheetLink('/bodega/registro-notas', <ClipboardList className="w-5 h-5" />, 'Registro de Notas', () => setBodegaOpen(false))}
+                  {banderas['registro_notas_bodega_ui'] &&sheetLink('/bodega/registro-notas', <ClipboardList className="w-5 h-5" />, 'Registro de Notas', () => setBodegaOpen(false))}
                   {(isAdmin || isBodeguero || isVendedor) &&
                     sheetLink('/alertas-stock', <AlertTriangle className="w-5 h-5" />, 'Alertas de stock', () => setBodegaOpen(false))
                   }

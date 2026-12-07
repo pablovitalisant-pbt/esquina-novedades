@@ -6,7 +6,7 @@ import { calcularMargen } from "@/lib/calcular-precio";
 import { esPrecioMayorValido, esMinimoMayorValido } from "@/lib/precio-mayor";
 import { mensajeError } from '@/lib/errores';
 import { OBS_STOCK_INICIAL } from '@/lib/historial';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { usuarioIdSesion } from '@/lib/session';
 
 export async function POST(request: Request) {
@@ -138,7 +138,7 @@ export async function GET(request: Request) {
   const soloNuevo = searchParams.get('soloNuevo') === 'true';
   const cursor = searchParams.get('cursor') || '';
   // ponytail: el flag aun no existe en el JSON; se lee como Record hasta N09b.
-  const pagina = (flags as Record<string, boolean>)['precios-paginados'] === true
+  const pagina = banderas['precios-paginados'] === true
     && searchParams.get('paginado') === 'true';
 
   try {

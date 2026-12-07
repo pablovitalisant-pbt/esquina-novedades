@@ -6,7 +6,7 @@ import { usuarioIdSesion, usuarioSesion } from '@/lib/session';
 import { adquirirPagoManual } from '@/lib/pedidos/adquirir-pago-manual';
 import { convertirPedido } from '@/lib/pedidos/convertir';
 import { registrarCobroManualPedido } from '@/lib/pedidos/cobro-pedido';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { MAX_INT4, UUID_LAXA } from '@/lib/validacion';
 
 const RECUPERABLE = { error: 'No se pudo completar el cobro. Intenta nuevamente.' };
@@ -18,7 +18,6 @@ const enteroPositivo = (v: unknown): number | null =>
 // movimiento de caja es la prueba de cierre: sin caja_movimiento_id persistido
 // no hay 200.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const banderas = flags as Record<string, boolean>;
   if (banderas['pedido-cobro-manual'] !== true) {
     return NextResponse.json({ error: 'No disponible' }, { status: 404 });
   }

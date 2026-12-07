@@ -11,7 +11,7 @@ import { reservarStockLinea } from '@/lib/pedidos/reserva-stock';
 import { mpAccessToken, siteUrl } from '@/lib/mercadopago/config';
 import { precioEnCatalogo } from '@/lib/precio-catalogo';
 import { seleccionarProductosCatalogo } from '@/app/api/catalogos/public/[slug]/seleccion';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { usuarioSesion } from '@/lib/session';
 import { mensajeError, codigoError } from '@/lib/errores';
 
@@ -153,8 +153,8 @@ export async function POST(request: NextRequest) {
     }
 
     // ─── Reserva online (flag) + idempotencia ───────────────────────
-    const pagoOnline = flags['tienda-pago-online'] === true;
-    const pagoOpcional = (flags as Record<string, boolean>)['pedido-pago-opcional'] === true;
+    const pagoOnline = banderas['tienda-pago-online'] === true;
+    const pagoOpcional = banderas['pedido-pago-opcional'] === true;
 
     const idempotencyKey = (
       request.headers.get('idempotency-key')
@@ -410,13 +410,13 @@ export async function GET(request: NextRequest) {
   if (rol === 'bodeguero') {
     return NextResponse.json({ error: 'Acceso denegado' }, { status: 403 });
   }
-  const cobroManual = flags['pedido-cobro-manual'] === true && rol === 'admin';
+  const cobroManual = banderas['pedido-cobro-manual'] === true && rol === 'admin';
 
   try {
     const { searchParams } = new URL(request.url);
     const estado = searchParams.get('estado');
     // Flag apagado: un solo fragmento y sin mencionar archivado_en (seguro pre-migración).
-    const archivar = flags['pedidos-archivar-expirados'] === true;
+    const archivar = banderas['pedidos-archivar-expirados'] === true;
     const filtro = archivar
       ? sql`WHERE ${estado ? sql`p.estado = ${estado}` : sql`TRUE`}
           AND NOT (p.archivado_en IS NOT NULL AND p.estado = 'expirado' AND COALESCE(p.mp_revision_motivo, '') = '')`
@@ -427,7 +427,7 @@ export async function GET(request: NextRequest) {
              p.email_contacto, p.entrega_codigo, p.entrega_costo, p.direccion_entrega, p.total,
              p.stock_reservado,
              p.mp_payment_id, p.mp_fecha_pago::text, p.mp_revision_motivo,
-             ${flags['pedidos-entrega'] === true
+             ${banderas['pedidos-entrega'] === true
                ? sql`p.entregado_en::text, p.entregado_por_nombre,`
                : sql``}
              c.nombre, c.telefono

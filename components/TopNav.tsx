@@ -35,7 +35,7 @@ import { AlertasBell } from './AlertasBell';
 import { useAlertas } from '@/contexts/AlertasContext';
 import { MarcaLogo } from '@/components/MarcaLogo';
 import { rutaInicio } from '@/lib/ruta-inicio';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export function TopNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boolean }) {
   const pathname = usePathname();
@@ -45,7 +45,7 @@ export function TopNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boolea
 
   const logoHref = rol === 'bodeguero'
     ? '/bodega'
-    : rutaInicio(rol, flags as Record<string, boolean>);
+    : rutaInicio(rol, banderas);
   const { stockBajoCount } = useAlertas();
 
   const [saludo, setSaludo] = useState('Hola');
@@ -98,7 +98,7 @@ export function TopNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boolea
           <nav className="flex items-center space-x-1">
 
             {/* Punto de Venta — admin y vendedor, tras flag pos-v1 */}
-            {(isAdmin || rol === 'vendedor') && (flags as Record<string, boolean>)['pos-v1'] && (
+            {(isAdmin || rol === 'vendedor') && banderas['pos-v1'] && (
               <Link href="/pos" className={dropdownTrigger(pathname.startsWith('/pos'))}>
                 <ScanBarcode className="w-4 h-4" /> POS
               </Link>
@@ -192,7 +192,7 @@ export function TopNav({ puedeVerPagosApp = false }: { puedeVerPagosApp?: boolea
                       <PackagePlus className="w-4 h-4" /> Ingreso de Mercadería
                     </Link>
                   </DropdownMenuItem>
-                  {(flags as Record<string, boolean>)['registro_notas_bodega_ui'] && (
+                  {banderas['registro_notas_bodega_ui'] && (
                     <DropdownMenuItem>
                       <Link href="/bodega/registro-notas" className="flex items-center gap-2 w-full">
                         <ClipboardList className="w-4 h-4" /> Registro de Notas

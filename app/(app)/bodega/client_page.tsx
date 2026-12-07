@@ -11,12 +11,12 @@ import { Label } from '@/components/ui/label';
 import { ImageWithFallback } from '@/components/ImageWithFallback';
 import { toast } from 'sonner';
 import { useShareImage } from '@/hooks/useShareImage';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 
 export function BodegaClient({ session }: { session: SessionProp }) {
   const { shareImage } = useShareImage();
   const esAdmin = session?.user?.rol === 'admin';
-  const historialOn = (flags as Record<string, boolean>)['producto-historial'] === true;
+  const historialOn = banderas['producto-historial'] === true;
   const activeEmpresaId = 1; // single-tenant
   const [ubicaciones, setUbicaciones] = useState<UbicacionBodegaAgrupada[]>([]);
   const [loading, setLoading] = useState(true);

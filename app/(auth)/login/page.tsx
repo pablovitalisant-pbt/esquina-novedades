@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { EMPRESA } from '@/lib/empresa';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { rutaCallbackSegura, rutaInicio } from '@/lib/ruta-inicio';
 
 export default function LoginPage() {
@@ -44,7 +44,7 @@ export default function LoginPage() {
         router.push(destino);
       } else {
         const sesion = await getSession();
-        router.push(rutaInicio(sesion?.user?.rol, flags as Record<string, boolean>));
+        router.push(rutaInicio(sesion?.user?.rol, banderas));
       }
       router.refresh();
     }

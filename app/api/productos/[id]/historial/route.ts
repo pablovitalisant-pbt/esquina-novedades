@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { sql } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import { armarHistorial, type MovimientoCrudo } from '@/lib/historial';
 import type { RouteContext } from '@/types';
 
@@ -30,7 +30,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 
-  if ((flags as Record<string, boolean>)['producto-historial'] !== true) {
+  if (banderas['producto-historial'] !== true) {
     return NextResponse.json({ error: 'Historial no disponible' }, { status: 404 });
   }
 

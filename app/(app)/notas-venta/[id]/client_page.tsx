@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import flags from '@/config/feature-flags.json';
+import { banderas } from '@/lib/flags';
 import type jsPDF from 'jspdf';
 import { Button } from '@/components/ui/button';
 import type { SessionProp } from '@/types';
@@ -928,7 +928,7 @@ export function PrenotaDetallePage({ initialData }: { session: SessionProp; para
               // 5f aún no expone `tipo` en todas las respuestas: se deriva localmente.
               const tipo = prenota?.tipo ?? derivarTipo(prenota?.items ?? []);
               if (!tipo) return null;
-              return (flags as Record<string, boolean>)['notas-venta-modalidad'] === true
+              return banderas['notas-venta-modalidad'] === true
                 ? <Badge variant="secondary">{etiquetaTipo(tipo)}</Badge>
                 : <p className="text-sm text-[var(--body-subtle)]">Tipo: {etiquetaTipo(tipo)}</p>;
             })()}

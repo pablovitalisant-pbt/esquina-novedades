@@ -14,6 +14,7 @@ describe('usuarioIdSesion', () => {
   it.each([
     [7, 7],
     ['7', 7],
+    ['0', 0],
     ['7a', null],
     ['', null],
     [null, null],

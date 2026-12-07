@@ -5,8 +5,7 @@ import { sql } from '@/lib/db';
 import { usuarioSesion, usuarioIdSesion } from '@/lib/session';
 import { mensajeError } from '@/lib/errores';
 import flags from '@/config/feature-flags.json';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { UUID_RFC } from '@/lib/validacion';
 const ESTADOS_ENTREGABLES = ['convertido', 'pagado'];
 
 type EntregaPresencia = {
@@ -59,7 +58,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (typeof entregado !== 'boolean') {
       return NextResponse.json({ error: 'entregado debe ser boolean' }, { status: 400 });
     }
-    if (!UUID.test(id)) {
+    if (!UUID_RFC.test(id)) {
       return NextResponse.json({ error: 'UUID inválido' }, { status: 400 });
     }
     if (!entregado && rol !== 'admin') {

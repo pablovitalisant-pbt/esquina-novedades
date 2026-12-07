@@ -68,10 +68,6 @@ export function nombreArchivoPedido(pedido: PedidoPdf): string {
   return `Pedido ${numeroPedido(pedido.id)} - ${cliente}.pdf`;
 }
 
-export function descargarPdf(doc: jsPDF, filename: string): void {
-  doc.save(filename);
-}
-
 /** Igual que compartirWhatsApp de la nota: Web Share con archivos o descarga + aviso. */
 export async function compartirPdfWhatsApp(doc: jsPDF, filename: string, titulo: string): Promise<void> {
   if (navigator.canShare && navigator.share) {

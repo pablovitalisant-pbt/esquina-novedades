@@ -43,6 +43,11 @@ describe('POST /api/pedidos/[id]/confirmar-pago', () => {
     expect((await POST(req(), ctx)).status).toBe(esperado);
     expect(adquirir).not.toHaveBeenCalled();
   });
+  test("id de sesión '0' (admin) → 403 sin adquirir", async () => {
+    getServerSession.mockResolvedValue({ user: { id: '0', rol: 'admin', nombre: 'Ana' } });
+    expect((await POST(req(), ctx)).status).toBe(403);
+    expect(adquirir).not.toHaveBeenCalled();
+  });
   test.each([
     ['UUID inválido', VALIDO, 'no-es-uuid'],
     ['monto cero', { cuenta_id: 3, monto: 0 }, ID],

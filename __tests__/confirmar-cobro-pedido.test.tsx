@@ -38,6 +38,12 @@ describe('ConfirmarCobroPedido', () => {
     expect(screen.queryByText('Caja USD')).not.toBeInTheDocument();
   });
 
+  test('monto visible en CLP con separador de miles', async () => {
+    mockFetch(() => ok({}));
+    await abrir();
+    expect(screen.getByText('$12.500')).toBeInTheDocument();
+  });
+
   test('transferencia exige referencia antes de llamar al endpoint', async () => {
     const fn = mockFetch(() => ok({ caja_movimiento_id: MOV }));
     await abrir();

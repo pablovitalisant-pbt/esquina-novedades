@@ -5,8 +5,7 @@ import { sql } from '@/lib/db';
 import { usuarioSesion } from '@/lib/session';
 import { mensajeError } from '@/lib/errores';
 import flags from '@/config/feature-flags.json';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { UUID_RFC } from '@/lib/validacion';
 
 // PATCH /api/pedidos/[id] — única transición de estado: pendiente → descartado.
 // Rechaza bodeguero; 409 si el pedido ya no está pendiente (convertido/descartado).
@@ -32,7 +31,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (flags['pedidos-archivar-expirados'] !== true) {
         return NextResponse.json({ error: 'Archivado no disponible' }, { status: 400 });
       }
-      if (!UUID.test(id)) {
+      if (!UUID_RFC.test(id)) {
         return NextResponse.json({ error: 'UUID inválido' }, { status: 400 });
       }
       // Guard atómico: solo expirado, stock liberado y sin revisión pendiente.

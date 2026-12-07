@@ -3,8 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
 import { rolPagosApp } from '@/lib/pagos-app/acceso';
 import { leerImagenComprobante } from '@/lib/pagos-app/imagen';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { UUID_RFC } from '@/lib/validacion';
 const MIMES = ['image/png', 'image/jpeg', 'image/webp'];
 type Contexto = { params: Promise<{ id: string }> };
 
@@ -14,7 +13,7 @@ export async function GET(_request: Request, { params }: Contexto) {
   if (!rolPagosApp(session)) return new Response(null, { status: 404 });
 
   const { id } = await params;
-  if (!UUID.test(id)) return new Response(null, { status: 404 });
+  if (!UUID_RFC.test(id)) return new Response(null, { status: 404 });
 
   const filas = (await sql`
     SELECT mime, encode(bytes, 'base64') AS bytes_b64
@@ -43,7 +42,7 @@ export async function POST(request: Request, { params }: Contexto) {
   if (rol !== 'pablo') return new Response(null, { status: 403 });
 
   const { id } = await params;
-  if (!UUID.test(id)) return new Response(null, { status: 400 });
+  if (!UUID_RFC.test(id)) return new Response(null, { status: 400 });
 
   const imagen = await leerImagenComprobante(request);
   if (!imagen) return new Response(null, { status: 400 });

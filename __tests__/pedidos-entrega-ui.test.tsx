@@ -9,7 +9,8 @@
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { PedidosPage, normalizarFechaPostgres } from '@/app/(app)/pedidos/client_page';
+import { PedidosPage } from '@/app/(app)/pedidos/client_page';
+import { normalizarFechaPostgres } from '@/lib/fechas';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -31,7 +32,6 @@ jest.mock('@/config/feature-flags.json', () =>
 jest.mock('@/lib/pdf-pedido', () => ({
   construirPdfPedido: jest.fn(),
   nombreArchivoPedido: jest.fn(),
-  descargarPdf: jest.fn(),
   compartirPdfWhatsApp: jest.fn(),
 }));
 

@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
-import { usuarioSesion } from '@/lib/session';
+import { usuarioIdSesion, usuarioSesion } from '@/lib/session';
 import { adquirirPagoManual } from '@/lib/pedidos/adquirir-pago-manual';
 import { convertirPedido } from '@/lib/pedidos/convertir';
 import { registrarCobroManualPedido } from '@/lib/pedidos/cobro-pedido';
 import flags from '@/config/feature-flags.json';
+import { MAX_INT4, UUID_LAXA } from '@/lib/validacion';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_INT4 = 2_147_483_647;
 const RECUPERABLE = { error: 'No se pudo completar el cobro. Intenta nuevamente.' };
 
 const enteroPositivo = (v: unknown): number | null =>
@@ -26,13 +25,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const session = await getServerSession(authOptions);
   const usuario = usuarioSesion(session);
   if (!session) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-  const usuarioId = Number(usuario.id);
-  if (usuario.rol !== 'admin' || !Number.isInteger(usuarioId) || usuarioId <= 0) {
+  const usuarioId = usuarioIdSesion(session);
+  if (usuario.rol !== 'admin' || usuarioId === null || usuarioId <= 0) {
     return NextResponse.json({ error: 'Acceso denegado' }, { status: 403 });
   }
 
   const { id } = await params;
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
+  if (!UUID_LAXA.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
 
   let cuerpo: { cuenta_id?: unknown; monto?: unknown; referencia?: unknown; metodo?: unknown } | null;
   try {

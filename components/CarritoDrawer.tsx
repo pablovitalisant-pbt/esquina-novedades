@@ -17,8 +17,7 @@ import { formatCLP } from '@/lib/utils';
 import { precioLineaTienda } from '@/lib/precio-tienda';
 import flags from '@/config/feature-flags.json';
 import { redirigirA } from '@/lib/redirigir';
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { UUID_RFC } from '@/lib/validacion';
 
 /**
  * Carrito: trigger flotante (solo visible con items) + Sheet lateral con el
@@ -112,7 +111,7 @@ export function CarritoDrawer() {
         const id = body?.data?.id;
         const initPoint = body?.data?.init_point;
         const confirmar = flags['pedido-confirmacion-antes-pago'] === true;
-        if (confirmar && (typeof id !== 'string' || !UUID_RE.test(id))) {
+        if (confirmar && (typeof id !== 'string' || !UUID_RFC.test(id))) {
           setErrorEnvio('No se pudo confirmar la reserva del pedido. Intenta de nuevo en unos minutos.');
           return; // conserva items y contacto; el finally libera el guard
         }

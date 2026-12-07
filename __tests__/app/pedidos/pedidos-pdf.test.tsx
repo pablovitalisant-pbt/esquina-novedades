@@ -24,12 +24,10 @@ jest.mock('@/config/feature-flags.json', () =>
 
 const mockConstruir = jest.fn();
 const mockNombre = jest.fn((..._a: any[]) => 'Pedido 67181656 - Pablo.pdf');
-const mockDescargar = jest.fn();
 const mockCompartir = jest.fn();
 jest.mock('@/lib/pdf-pedido', () => ({
   construirPdfPedido: (...a: any[]) => mockConstruir(...a),
   nombreArchivoPedido: (...a: any[]) => mockNombre(...a),
-  descargarPdf: (...a: any[]) => mockDescargar(...a),
   compartirPdfWhatsApp: (...a: any[]) => mockCompartir(...a),
 }));
 
@@ -111,10 +109,9 @@ describe('PedidosPage — botones PDF del pedido', () => {
     expect(mockConstruir).toHaveBeenCalledTimes(1);
     expect(mockConstruir).toHaveBeenCalledWith(PEDIDO);
 
-    resolver({ save: jest.fn() });
-    await waitFor(() => expect(mockDescargar).toHaveBeenCalledWith(
-      expect.anything(), 'Pedido 67181656 - Pablo.pdf',
-    ));
+    const save = jest.fn();
+    resolver({ save });
+    await waitFor(() => expect(save).toHaveBeenCalledWith('Pedido 67181656 - Pablo.pdf'));
     expect(botonPdf()).toBeInTheDocument(); // vuelve a "Imprimir PDF"
   });
 
@@ -129,13 +126,14 @@ describe('PedidosPage — botones PDF del pedido', () => {
     await screen.findByText('Enviando...');
     expect(botonWa()).toBeDisabled();
 
-    resolver({ output: jest.fn() });
+    const save = jest.fn();
+    resolver({ save, output: jest.fn() });
     await waitFor(() => expect(mockCompartir).toHaveBeenCalledWith(
       expect.anything(),
       'Pedido 67181656 - Pablo.pdf',
       expect.stringContaining('Pedido 67181656'),
     ));
-    expect(mockDescargar).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('18c. si el generador devuelve null no descarga ni comparte', async () => {
@@ -145,7 +143,6 @@ describe('PedidosPage — botones PDF del pedido', () => {
     await expandir();
     fireEvent.click(botonPdf()!);
     await waitFor(() => expect(mockConstruir).toHaveBeenCalled());
-    expect(mockDescargar).not.toHaveBeenCalled();
     expect(botonPdf()).toBeInTheDocument();
   });
 });

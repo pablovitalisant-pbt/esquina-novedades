@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { sql } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
+import { usuarioIdSesion } from '@/lib/session';
 
 /**
  * POST /api/bodega/conciliaciones — Conciliación de Stock.
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
   }
 
   const user = session.user;
-  const usuarioId = Number(user.id);
+  const usuarioId = usuarioIdSesion(session)!;
   const usuarioNombre = user.nombre;
   const empresaId = Number(user.empresas?.[0]);
   if (!empresaId) {

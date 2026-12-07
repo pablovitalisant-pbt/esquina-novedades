@@ -141,6 +141,7 @@ describe('POS pos2 — flujo con mouse', () => {
     expect(screen.getByTestId('pos-total')).toHaveTextContent('2.000');
 
     const linea = screen.getByTestId('pos-linea-GL1');
+    await waitFor(() => expect(within(linea).getByLabelText('Alternar precio por menor o por mayor')).toBeEnabled());
     fireEvent.click(within(linea).getByText('POR MENOR'));
     await waitFor(() => expect(within(screen.getByTestId('pos-linea-GL1')).getByText('POR MAYOR')).toBeTruthy());
     expect(screen.getByTestId('pos-total')).toHaveTextContent('1.600');

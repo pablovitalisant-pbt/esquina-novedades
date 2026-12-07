@@ -4,7 +4,7 @@
  * día siguiente). formatFecha normaliza, usa America/Santiago y devuelve el
  * texto original si la fecha es inválida.
  */
-import { formatFecha } from '@/app/(app)/pedidos/client_page';
+import { formatFecha } from '@/lib/fechas';
 
 describe('B3: formatFecha de pedidos', () => {
   test('el formato crudo de Postgres se muestra como "20 nov 2026"', () => {

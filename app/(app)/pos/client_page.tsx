@@ -204,21 +204,28 @@ export function PosPage({ session }: { session: SessionProp }) {
     }
   };
 
+  // PATCH de una línea de la nota. Devuelve false si el servidor lo rechazó
+  // (ya avisó por toast); el cuerpo de error se parsea igual que antes.
+  const patchItem = async (itemId: string, body: Record<string, unknown>, mensaje: string): Promise<boolean> => {
+    const res = await fetch(`/api/notas-venta/${notaId}/items/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      toast.error(err.error || mensaje);
+      return false;
+    }
+    return true;
+  };
+
   const agregar = (prod: Producto) => conBloqueo(async () => {
     let id = notaId;
     // Ya está en la nota con la misma modalidad: suma +1 a esa línea.
     const existente = id ? items.find(i => i.codigo === prod.codigo && i.modalidad !== 'mayor') : undefined;
     if (id && existente) {
-      const res = await fetch(`/api/notas-venta/${id}/items/${existente.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ unidades: Number(existente.unidades) + 1 }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || 'No se pudo actualizar la cantidad');
-        return;
-      }
+      if (!await patchItem(existente.id, { unidades: Number(existente.unidades) + 1 }, 'No se pudo actualizar la cantidad')) return;
       setSelected(existente.id);
       setQuery('');
       await cargarNota(id);
@@ -261,16 +268,7 @@ export function PosPage({ session }: { session: SessionProp }) {
   const fijarCantidad = (item: ItemNota, nueva: number) => {
     if (!notaId || !Number.isInteger(nueva) || nueva < 1 || nueva === Number(item.unidades)) return;
     conBloqueo(async () => {
-      const res = await fetch(`/api/notas-venta/${notaId}/items/${item.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ unidades: nueva }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || 'No se pudo actualizar la cantidad');
-        return;
-      }
+      if (!await patchItem(item.id, { unidades: nueva }, 'No se pudo actualizar la cantidad')) return;
       setSelected(item.id);
       await cargarNota(notaId);
     });
@@ -281,16 +279,7 @@ export function PosPage({ session }: { session: SessionProp }) {
     if (!notaId) return;
     const modalidad = item.modalidad === 'mayor' ? 'detalle' : 'mayor';
     conBloqueo(async () => {
-      const res = await fetch(`/api/notas-venta/${notaId}/items/${item.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modalidad }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.error || 'No se pudo cambiar la modalidad');
-        return;
-      }
+      if (!await patchItem(item.id, { modalidad }, 'No se pudo cambiar la modalidad')) return;
       setSelected(item.id);
       await cargarNota(notaId);
     });

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { MAX_INT4 } from '@/lib/validacion';
 
 export type ResultadoPagoManual = 'adquirido' | 'reintento' | 'conflicto';
 
@@ -11,8 +12,6 @@ type Args = {
   // M1: el admin elige el método cuando el pedido no trae uno.
   metodo?: 'efectivo' | 'transferencia' | null;
 };
-
-const MAX_INT4 = 2_147_483_647;
 
 // Referencia bancaria: trim; vacía → null (efectivo). >128 es inválida y se
 // rechaza, no se degrada a null (eso la volvería válida como efectivo).

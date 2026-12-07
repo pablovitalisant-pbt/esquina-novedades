@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatCLP } from '@/lib/utils';
 
 type CuentaCLP = { id: number; nombre: string; moneda?: string };
 type Confirmacion = { cuenta_id: number; referencia?: string };
@@ -80,7 +81,7 @@ export function ConfirmarCobroPedido({ pedidoId, monto, metodo, confirmacion, et
     <section className="flex flex-col gap-4 rounded-card border border-[var(--border)] bg-[var(--card)] p-4">
       <div>
         <p className="text-sm font-medium text-[var(--heading)]">Monto (CLP)</p>
-        <p className="text-lg font-bold text-[var(--heading)]">${monto.toLocaleString('es-CL')}</p>
+        <p className="text-lg font-bold text-[var(--heading)]">{formatCLP(monto)}</p>
       </div>
       {!confirmacion && (
         <div className="flex flex-col gap-2">

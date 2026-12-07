@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
+import { usuarioIdSesion } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ export async function PUT(
 
   const catalogoId = Number((await params).id);
   const user = session.user;
-  const userId = Number(user.id);
+  const userId = usuarioIdSesion(session);
   const isAdmin = user.rol === 'admin';
 
   // Verificar que el catálogo existe y el usuario tiene permiso
@@ -106,7 +107,7 @@ export async function DELETE(
 
   const catalogoId = Number((await params).id);
   const user = session.user;
-  const userId = Number(user.id);
+  const userId = usuarioIdSesion(session);
   const isAdmin = user.rol === 'admin';
 
   const cats = await sql`SELECT user_id FROM catalogos WHERE id = ${catalogoId}`;

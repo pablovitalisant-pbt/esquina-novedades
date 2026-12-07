@@ -4,10 +4,9 @@ import { sql } from '@/lib/db';
 import { mpConfig, TOLERANCIA_SEGUNDOS } from '@/lib/mercadopago/config';
 import { pagoAprobado } from '@/lib/pedidos/pago-aprobado';
 import flags from '@/config/feature-flags.json';
+import { UUID_LAXA } from '@/lib/validacion';
 
 export const dynamic = 'force-dynamic';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ok = () => NextResponse.json({ received: true });
 const fail = (status: number) => NextResponse.json({ error: status === 401 ? 'Firma inválida' : 'Error' }, { status });
 
@@ -59,7 +58,7 @@ export async function POST(req: NextRequest) {
       throw e;
     }
     const ref = pago.external_reference;
-    if (!ref || !UUID.test(ref)) {
+    if (!ref || !UUID_LAXA.test(ref)) {
       console.warn('[mp-webhook] external_reference inválida', xRequestId);
       return ok();
     }

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { MAX_INT4, UUID_LAXA } from '../lib/validacion';
 
 export type DatosPago = {
   clave: string;
@@ -10,8 +11,6 @@ export type DatosPago = {
 };
 
 const CAMPOS = new Set(['clave', 'fecha', 'medio', 'monto_clp', 'detalle', 'reversa_de']);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const INT4_MAX = 2_147_483_647;
 
 function fechaValida(fecha: string): boolean {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
@@ -25,12 +24,12 @@ export function validarDatosPago(datos: unknown): DatosPago {
   const d = datos as Record<string, unknown>;
   for (const campo of Object.keys(d)) if (!CAMPOS.has(campo)) throw new Error(`campo no permitido: ${campo}`);
   const { clave, fecha, medio, monto_clp, detalle, reversa_de } = d;
-  if (typeof clave !== 'string' || !UUID.test(clave)) throw new Error('clave debe ser UUID');
+  if (typeof clave !== 'string' || !UUID_LAXA.test(clave)) throw new Error('clave debe ser UUID');
   if (typeof fecha !== 'string' || !fechaValida(fecha)) throw new Error('fecha ISO inválida');
   if (medio !== 'efectivo' && medio !== 'transferencia') throw new Error('medio inválido');
-  if (typeof monto_clp !== 'number' || !Number.isInteger(monto_clp) || monto_clp < 1 || monto_clp > INT4_MAX) throw new Error('monto_clp fuera de rango');
+  if (typeof monto_clp !== 'number' || !Number.isInteger(monto_clp) || monto_clp < 1 || monto_clp > MAX_INT4) throw new Error('monto_clp fuera de rango');
   if (typeof detalle !== 'string' || detalle !== detalle.trim() || detalle.length < 1 || detalle.length > 500) throw new Error('detalle inválido');
-  if (reversa_de !== undefined && (typeof reversa_de !== 'string' || !UUID.test(reversa_de))) throw new Error('reversa_de debe ser UUID');
+  if (reversa_de !== undefined && (typeof reversa_de !== 'string' || !UUID_LAXA.test(reversa_de))) throw new Error('reversa_de debe ser UUID');
   const salida: DatosPago = { clave: clave.toLowerCase(), fecha, medio, monto_clp, detalle };
   if (typeof reversa_de === 'string') salida.reversa_de = reversa_de.toLowerCase();
   return salida;

@@ -12,11 +12,11 @@ import { PedidoPagoBoton } from '@/components/PedidoPagoBoton';
 import { PedidoMediosPago } from '@/components/PedidoMediosPago';
 import { esEfectivoDelivery, leerDatosTransferencia } from '@/lib/pedidos/datos-transferencia';
 import flags from '@/config/feature-flags.json';
+import { UUID_LAXA } from '@/lib/validacion';
 
 export const dynamic = 'force-dynamic';
 
 // UUID como capability URL. Validar antes de consultar evita 22P02.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type ItemPedido = {
   codigo: string;
@@ -72,7 +72,7 @@ const ANIMACION = `
  */
 export default async function PedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const id = (await params)?.id ?? '';
-  if (!UUID_RE.test(id)) notFound();
+  if (!UUID_LAXA.test(id)) notFound();
 
   try {
     // Misma política que el catálogo: una falla no puede tumbar la página.

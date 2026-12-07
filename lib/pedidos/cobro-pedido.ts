@@ -55,8 +55,6 @@ export async function registrarCobroPedido(
   return ok ? 'registrado' : 'ya';
 }
 
-// N04c — Cobro de un pago manual (efectivo/transferencia) ya confirmado en
-// pedido_pagos_manuales. Sin invocar en runtime hasta N04c2.
 export async function registrarCobroManualPedido(
   pedidoId: string
 ): Promise<'registrado' | 'ya' | 'sin_confirmacion'> {

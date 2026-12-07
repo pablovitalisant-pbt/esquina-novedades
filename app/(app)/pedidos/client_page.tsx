@@ -7,13 +7,12 @@ import { ChevronDown, ChevronUp, FileDown, MessageCircle, PackageCheck } from 'l
 import { Button } from '@/components/ui/button';
 import { ConfirmarCobroPedido } from '@/components/ConfirmarCobroPedido';
 import { formatCLP } from '@/lib/utils';
-import { formatFecha, formatFechaHora, normalizarFechaPostgres } from '@/lib/fechas';
+import { formatFecha, formatFechaHora } from '@/lib/fechas';
 import flags from '@/config/feature-flags.json';
-import { ESTADO_LABEL, ENTREGA_LABEL } from '@/lib/pedidos/etiquetas';
+import { ESTADO_LABEL, ENTREGA_LABEL, ETIQUETA_PAGO } from '@/lib/pedidos/etiquetas';
 import {
   construirPdfPedido,
   nombreArchivoPedido,
-  descargarPdf,
   compartirPdfWhatsApp,
 } from '@/lib/pdf-pedido';
 import type { SessionProp } from '@/types';
@@ -71,10 +70,6 @@ function etiquetaCantidad(it: PedidoItem): string {
   const base = `${it.cantidad} unidad${it.cantidad !== 1 ? 'es' : ''}`;
   return it.modalidad === 'mayor' ? `${base} (por mayor)` : base;
 }
-
-// Re-exports para consumidores existentes (tests); la implementación vive en
-// lib/fechas (normaliza el texto crudo de Postgres y fija zona Chile).
-export { formatFecha, normalizarFechaPostgres };
 
 // Solo convertido/pagado generan nota de venta; el resto no se entrega.
 function esEntregable(p: Pedido): boolean {
@@ -260,7 +255,7 @@ export function PedidosPage({ session }: { session: SessionProp }) {
       if (!doc) return;
       const filename = nombreArchivoPedido(p);
       if (modo === 'pdf') {
-        descargarPdf(doc, filename);
+        doc.save(filename);
       } else {
         await compartirPdfWhatsApp(doc, filename, `Pedido ${p.id.slice(0, 8).toUpperCase()}`);
       }
@@ -355,7 +350,7 @@ export function PedidosPage({ session }: { session: SessionProp }) {
                       </span>
                     )}
                     {p.metodo_pago && (
-                      <span>Medio de pago: {({ efectivo: 'Efectivo', transferencia: 'Transferencia', mercadopago: 'Mercado Pago' } as Record<string, string>)[p.metodo_pago] ?? p.metodo_pago}</span>
+                      <span>Medio de pago: {ETIQUETA_PAGO[p.metodo_pago] ?? p.metodo_pago}</span>
                     )}
                   </div>
                   {(p.mp_payment_id || p.mp_revision_motivo) && (

@@ -2,15 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { leerDatosTransferencia } from '@/lib/pedidos/datos-transferencia';
 import flags from '@/config/feature-flags.json';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_LAXA } from '@/lib/validacion';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if ((flags as Record<string, boolean>)['pedido-pago-opcional'] !== true) {
     return NextResponse.json({ error: 'No disponible' }, { status: 404 });
   }
   const { id } = await params;
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
+  if (!UUID_LAXA.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
 
   let cuerpo: unknown;
   try { cuerpo = await request.json(); } catch { cuerpo = null; }

@@ -3,13 +3,12 @@ import { sql } from '@/lib/db';
 import { crearPreferenciaPedido } from '@/lib/pedidos/preferencia';
 import { mpAccessToken, siteUrl } from '@/lib/mercadopago/config';
 import flags from '@/config/feature-flags.json';
+import { UUID_LAXA } from '@/lib/validacion';
 
 type PedidoPago = {
   id: string; estado: string; stock_reservado: boolean;
   expira_en: string | null; mp_init_point: string | null; metodo_pago: string | null;
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function vigente(p: PedidoPago): boolean {
   const fin = p.expira_en ? new Date(p.expira_en).getTime() : NaN;
@@ -31,7 +30,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'No disponible' }, { status: 404 });
   }
   const { id } = await params;
-  if (!UUID.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
+  if (!UUID_LAXA.test(id)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
 
   try {
     const [pedido] = (await sql`

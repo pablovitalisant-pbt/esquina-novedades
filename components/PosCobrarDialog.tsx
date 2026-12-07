@@ -302,7 +302,7 @@ export function PosCobrarDialog({
               </Button>
               {[5000, 10000, 20000].map(v => (
                 <Button key={v} variant="secondary" className="h-12 text-xs font-bold" onClick={() => setMonto(String(v))}>
-                  ${v.toLocaleString('es-CL')}
+                  {formatCLP(v)}
                 </Button>
               ))}
             </div>

@@ -432,3 +432,12 @@ Una entrada por slice. Programador: `claude-deep` (DeepSeek v4 flash) vía Power
 - Pendiente lim1: temporales=FUGA (cache de jest en TEMP, anterior al slice) y hallazgos aceptados del audit.
 - Audit (Senal 2, estaba VENCIDO sin tag): docs/audits/ponytail-audit-2026-12-07.md, sin criticos. Aceptados para lim1: todos los shrink/delete de codigo. Descartado: borrar flags permanentes (decision de producto).
 - QA de UI (Fase E): OMITIDO (no activado en el proyecto).
+
+## 2026-12-07 - lim1 y lim2: limpiezas del audit 2026-12-07
+- Programador: deep (deepseek-flash). Una Fase A para ambos; BCD secuencial (compartian confirmar-pago).
+- Hecho: lib/validacion (UUID/int4, cada ruta conserva su variante), usuarioIdSesion, patchItem del POS, descargarPdf, ETIQUETA_PAGO, re-export de fechas, formatCLP, comentario obsoleto, cache de jest en node_modules (temporales=OK), lib/flags.
+- Descartado: usar cargarCuentasActivas en ConfirmarCobroPedido (cambiaria el mensaje visible); borrar flags (decision de producto).
+- Ajuste aprobado: pos2-pos-page.test espera a que el toggle este habilitado antes del clic (patchItem agrega un microtask).
+- Verificacion DT: verificar.ps1 de cada slice tsc/lint/test/build 0 y revision del diff.
+- Desvio del Programador: afirmo que parte de los archivos modificados venian de antes; falso, el arbol estaba limpio.
+- QA de UI: OMITIDO (no activado).

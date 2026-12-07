@@ -10,6 +10,7 @@
   "tienda-mayor-online": true,
   "tienda-medios-compra": true,
   "tienda-portada-v2": true,
+  "tienda-barra-fija": true,
   "pos-v1": true,
   "caja-detalle-nota": true,
   "pedidos-archivar-expirados": true,

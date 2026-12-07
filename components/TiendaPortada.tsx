@@ -15,6 +15,7 @@ import { TiendaFooter } from '@/components/tienda/TiendaFooter';
 import { filtrarProductos } from '@/components/tienda/filtrarProductos';
 import { normalizar } from '@/components/tienda/normalizar';
 import { armarPortada, compararNovedades } from '@/components/tienda/portada-auto';
+import flags from '@/config/feature-flags.json';
 import type { CategoriaTienda, OpcionEntregaTienda, ProductoTienda } from '@/lib/tienda-productos';
 import { ShoppingBag } from 'lucide-react';
 
@@ -45,6 +46,7 @@ function TiendaPortadaInner({ productos, categorias, opcionesEntrega }: Props) {
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [orden, setOrden] = useState<Orden>('novedades');
+  const barraFija = flags['tienda-barra-fija'] === true;
 
   // La consulta ya filtra stock; el filtro acá es defensa ante datos sucios.
   const conStock = useMemo(() => productos.filter((p) => p.saldo > 0), [productos]);
@@ -80,11 +82,26 @@ function TiendaPortadaInner({ productos, categorias, opcionesEntrega }: Props) {
   const nombresEntrega = opcionesActivas.map((o) => o.nombre).join(' · ');
   const hayRetiro = opcionesActivas.some((o) => o.codigo === 'retiro');
 
+  // Buscador + categorías como una sola pieza. Con el flag apagado se renderiza
+  // el fragmento tal cual (DOM idéntico al actual); con el flag encendido se
+  // envuelve en una capa sticky. z-30 deja por encima el carrito y el zoom.
+  const cabecera = (
+    <>
+      <TiendaHeader busqueda={busqueda} onBusqueda={setBusqueda} />
+      <BarraCategorias categorias={categorias} categoria={categoria} onCategoria={setCategoria} />
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background font-sans">
       <FranjaBeneficios nombresEntrega={nombresEntrega} />
-      <TiendaHeader busqueda={busqueda} onBusqueda={setBusqueda} />
-      <BarraCategorias categorias={categorias} categoria={categoria} onCategoria={setCategoria} />
+      {barraFija ? (
+        <div data-testid="cabecera-fija" className="sticky top-0 z-30">
+          {cabecera}
+        </div>
+      ) : (
+        cabecera
+      )}
 
       {/* Hero único (oculto mientras se busca: BUG-015) */}
       {!filtrando && (
@@ -187,7 +204,10 @@ function TiendaPortadaInner({ productos, categorias, opcionesEntrega }: Props) {
         )}
 
         {/* Todos los productos */}
-        <section id="grilla-productos" className="py-6">
+        <section
+          id="grilla-productos"
+          className={barraFija ? 'py-6 scroll-mt-40 sm:scroll-mt-32' : 'py-6'}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 className="text-xl sm:text-2xl font-bold text-[var(--heading)]">
               {buscando

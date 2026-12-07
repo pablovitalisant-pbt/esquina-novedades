@@ -424,3 +424,11 @@ Una entrada por slice. Programador: `claude-deep` (DeepSeek v4 flash) vía Power
 ## 2026-12-02 - Fix: fondo legible en resultados del buscador (nota de venta)
 - Programador: Director directo (cambio de 2 lineas). Resultados productos/clientes: hover/seleccion pasan de --accent a --muted (+borde --primary).
 - Verificacion DT: tsc 0, lint 0, build 0, jest 307/307 (2605). Commit ef61063, push a main.
+
+## 2026-12-07 - tienda-barra-fija: buscador y categorias fijos en la portada
+- Programador: deep (deepseek-flash). Fase A + BCD.
+- Contrato: header + barra de categorias en una capa sticky (flag tienda-barra-fija), solo en /. Ajuste del Director: z-30 (el contrato lo omitia y las tarjetas habrian pasado por encima).
+- Verificacion DT: verificar.ps1 tsc/lint/test/build 0; revision del diff; efecto simulado sobre produccion a 375px (capa 149px, sin overflow, por encima de las tarjetas). Flag activado por pedido directo de Pablo; suite repetida con el flag en true.
+- Pendiente lim1: temporales=FUGA (cache de jest en TEMP, anterior al slice) y hallazgos aceptados del audit.
+- Audit (Senal 2, estaba VENCIDO sin tag): docs/audits/ponytail-audit-2026-12-07.md, sin criticos. Aceptados para lim1: todos los shrink/delete de codigo. Descartado: borrar flags permanentes (decision de producto).
+- QA de UI (Fase E): OMITIDO (no activado en el proyecto).

@@ -2,6 +2,14 @@
 
 Registro de bugs resueltos. Una entrada por bug, completada en Fase 6 del protocolo PBT-IA-DEBUGGING.
 
+## BUG-019 — El POS aparece con un producto ya puesto para vender (2026-12-16)
+- Tipo: A/B (visual y de comportamiento). Slice `pos5-arranque`, flag `pos-arranque-limpio`.
+- Causa raíz confirmada: al montar, el efecto de `app/(app)/pos/client_page.tsx:91-123` adoptaba la nota guardada en `localStorage` (`pos-nota-id:<usuario>`) y la cargaba automáticamente en `notaId` e `items` (`setNotaId(guardada)` + `cargarNota`), sin distinguir si seguía siendo cobrable. La clave solo se borraba en el 404 de `cargarNota` (líneas 70-77) y en `resetearVenta` (líneas 310-312); cerrar el cobro o imprimir (línea 325-327) la dejaba viva, así que al reabrir el POS reaparecía la venta anterior. Además la grilla arrancaba con `highlighted = 0` (línea 63, fijado de nuevo en 148 y 646), resaltaba la primera tarjeta con `i === highlighted` (línea 667-669) y Enter con el buscador vacío agregaba ese producto (líneas 350-354), de modo que bastaba abrir el POS y pulsar Enter para poner un producto en la venta.
+- Fix aplicado: con el flag activo el POS arranca siempre vacío; la nota guardada se consulta pero solo se ofrece con un aviso discreto ("Tiene una venta sin terminar." + Retomar / Descartar) si está activa, tiene líneas con unidades, total > 0, sin pagos ni saldo a favor y `saldo_pendiente === total`. Pagadas, anuladas, vacías o inexistentes se descartan en silencio; un error de red conserva la clave. `highlighted` pasa a `number | null` (arranca en `null` con el flag) y Enter sin selección no agrega ni crea nota. Con el flag en `false` se conserva exactamente el comportamiento anterior.
+- Tests: `__tests__/pos5-arranque.test.tsx` (flag en `true` por mock); `pos2`, `pos3`, `pos4` y `pos-detalles-nota-usuario` fijan `'pos-arranque-limpio': false` en su mock para no depender del JSON real.
+- Zona frágil: `app/(app)/pos/client_page.tsx` (nota persistida por usuario, atajos de teclado y resaltado de la grilla).
+- Commit: (este commit)
+
 ## BUG-018 — Test "reserva vencida" de adquirir-pago-manual intermitente en paralelo (2026-11-20)
 - Tipo: D (intermitente).
 - Causa raíz: el fixture (pendiente_pago, stock_reservado, expira_en pasado) vive en la BD de TEST compartida; liberarReservasVencidas() — llamada de verdad por otras suites (catálogo, portada) y por servidores locales de QA — lo marca 'expirado' entre la creación y la aserción, que exigía 'pendiente_pago'. El código de la app era correcto.

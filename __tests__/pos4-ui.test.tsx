@@ -27,6 +27,7 @@ jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mock
   'tienda-mayor-online': true,
   'tienda-portada-v2': true,
   'pos-v1': true,
+  'pos-arranque-limpio': false,
 }));
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });

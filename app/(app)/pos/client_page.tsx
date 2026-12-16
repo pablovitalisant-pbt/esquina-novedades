@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { formatCLP, formatItems } from '@/lib/utils';
 import { puedeVenderMayor } from '@/lib/precio-mayor';
 import { agregarItem, crearNota, ErrorNota } from '@/lib/api-notas';
+import { banderas } from '@/lib/flags';
 import type { Producto, SessionProp } from '@/types';
 
 // Clave de la nota en curso, por usuario: al recargar el POS retoma la misma
@@ -29,6 +30,9 @@ type ItemNota = {
 
 export function PosPage({ session }: { session: SessionProp }) {
   const router = useRouter();
+  // pos-arranque-limpio: el POS abre vacío; la nota guardada solo se ofrece
+  // retomar cuando sigue siendo cobrable. Apagado conserva el comportamiento previo.
+  const arranqueLimpio = banderas['pos-arranque-limpio'] === true;
   // Sin id de usuario no hay clave: no se persiste la venta en curso.
   const usuarioId = session?.user?.id == null ? '' : String(session.user.id);
   const claveNota = usuarioId ? `${LS_KEY}:${usuarioId}` : null;
@@ -59,8 +63,14 @@ export function PosPage({ session }: { session: SessionProp }) {
   const [saldoNota, setSaldoNota] = useState<number | null>(null);
   const mesonIdRef = useRef<string | null>(null);
 
+  // Nota guardada que se puede retomar (solo con pos-arranque-limpio).
+  const [avisoPendiente, setAvisoPendiente] = useState(false);
+  // Ya se creó/descartó una nota en esta sesión: una clasificación lenta que
+  // resuelva después no debe mostrar el aviso ni tocar la clave nueva.
+  const notaCreadaRef = useRef(false);
+
   // Teclado: producto resaltado en la grilla y foco del buscador.
-  const [highlighted, setHighlighted] = useState(0);
+  const [highlighted, setHighlighted] = useState<number | null>(arranqueLimpio ? null : 0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -90,37 +100,88 @@ export function PosPage({ session }: { session: SessionProp }) {
   // cualquier caso se borra para que nadie más la herede.
   useEffect(() => {
     let vigente = true;
+    const borrar = (k: string) => { try { localStorage.removeItem(k); } catch { /* sin storage */ } };
+    const esRetomable = (data: {
+      estado?: unknown; items?: { unidades?: unknown }[]; total?: unknown;
+      total_pagado?: unknown; saldo_favor_aplicado?: unknown; saldo_pendiente?: unknown;
+    }) => {
+      const lineas = Array.isArray(data?.items) ? data.items : [];
+      const total = Number(data?.total);
+      if (data?.estado !== 'activa') return false;
+      if (lineas.length === 0 || !lineas.some(i => Number(i?.unidades) > 0)) return false;
+      if (!Number.isFinite(total) || total <= 0) return false;
+      if (Number(data?.total_pagado ?? 0) !== 0) return false;
+      if (Number(data?.saldo_favor_aplicado ?? 0) !== 0) return false;
+      return Number(data?.saldo_pendiente) === total;
+    };
     const iniciar = async () => {
       let legacy: string | null = null;
       try { legacy = localStorage.getItem(LS_KEY); } catch { /* sin storage */ }
       if (!claveNota) {
-        if (legacy) { try { localStorage.removeItem(LS_KEY); } catch { /* sin storage */ } }
+        if (legacy) borrar(LS_KEY);
         return;
       }
       let guardada: string | null = null;
       try { guardada = localStorage.getItem(claveNota); } catch { /* sin storage */ }
+      if (!arranqueLimpio) {
+        if (guardada) {
+          setNotaId(guardada);
+          void cargarNota(guardada);
+        }
+        if (!legacy) return;
+        borrar(LS_KEY);
+        if (guardada) return;
+        try {
+          const res = await fetch(`/api/notas-venta/${legacy}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!vigente) return;
+          // Sin dueño en la respuesta no se adopta (no se puede verificar).
+          if (data?.usuario_id == null || String(data.usuario_id) !== usuarioId) return;
+          setNotaId(legacy);
+          try { localStorage.setItem(claveNota, legacy); } catch { /* sin storage */ }
+          await cargarNota(legacy);
+        } catch { /* se descarta */ }
+        return;
+      }
+      // pos-arranque-limpio: nunca se cargan items automáticamente. La nota
+      // guardada solo se ofrece con un aviso si es retomable; si ya no sirve
+      // (pagada, anulada, vacía) se descarta callada. Un error de red conserva
+      // la clave para intentar en la próxima apertura.
+      const clasificar = (id: string): Promise<void> => (async () => {
+        try {
+          const res = await fetch(`/api/notas-venta/${id}`);
+          if (!vigente || notaCreadaRef.current) return;
+          if (res.status === 404) { borrar(claveNota); return; }
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!vigente || notaCreadaRef.current) return;
+          if (esRetomable(data)) setAvisoPendiente(true);
+          else borrar(claveNota);
+        } catch { /* red: conservar la clave */ }
+      })();
       if (guardada) {
-        setNotaId(guardada);
-        void cargarNota(guardada);
+        if (!legacy) { await clasificar(guardada); return; }
       }
       if (!legacy) return;
-      try { localStorage.removeItem(LS_KEY); } catch { /* sin storage */ }
-      if (guardada) return;
+      borrar(LS_KEY);
+      if (guardada) { await clasificar(guardada); return; }
       try {
         const res = await fetch(`/api/notas-venta/${legacy}`);
+        if (!vigente || notaCreadaRef.current) return;
         if (!res.ok) return;
         const data = await res.json();
-        if (!vigente) return;
+        if (!vigente || notaCreadaRef.current) return;
         // Sin dueño en la respuesta no se adopta (no se puede verificar).
         if (data?.usuario_id == null || String(data.usuario_id) !== usuarioId) return;
-        setNotaId(legacy);
         try { localStorage.setItem(claveNota, legacy); } catch { /* sin storage */ }
-        await cargarNota(legacy);
-      } catch { /* se descarta */ }
+        if (esRetomable(data)) setAvisoPendiente(true);
+        else borrar(claveNota);
+      } catch { /* red: no se adoptó; la clave antigua ya se borró */ }
     };
     void iniciar();
     return () => { vigente = false; };
-  }, [claveNota, usuarioId, cargarNota]);
+  }, [claveNota, usuarioId, cargarNota, arranqueLimpio]);
 
   useEffect(() => {
     (async () => {
@@ -145,14 +206,14 @@ export function PosPage({ session }: { session: SessionProp }) {
           // Al togglear, la respuesta de la búsqueda anterior no pisa la nueva.
           if (controller.signal.aborted) return;
           setProductos(data);
-          setHighlighted(0);
+          setHighlighted(arranqueLimpio ? null : 0);
         }
       } catch (err) {
         if (!(err instanceof Error && err.name === 'AbortError')) toast.error('No se pudo buscar productos');
       }
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, soloStock]);
+  }, [query, soloStock, arranqueLimpio]);
 
   // Bloquea toda mutación mientras hay un request en vuelo (anti doble click/Enter).
   const conBloqueo = async (fn: () => Promise<void>) => {
@@ -163,6 +224,8 @@ export function PosPage({ session }: { session: SessionProp }) {
   };
 
   const recordarNota = (id: string) => {
+    notaCreadaRef.current = true;
+    setAvisoPendiente(false);
     setNotaId(id);
     if (claveNota) {
       try { localStorage.setItem(claveNota, id); } catch { /* sin storage */ }
@@ -299,6 +362,8 @@ export function PosPage({ session }: { session: SessionProp }) {
   };
 
   const resetearVenta = () => {
+    notaCreadaRef.current = true;
+    setAvisoPendiente(false);
     setNotaId(null);
     setItems([]);
     setSelected(null);
@@ -326,6 +391,25 @@ export function PosPage({ session }: { session: SessionProp }) {
     if (notaId) router.push(`/notas-venta/${notaId}`);
   };
 
+  const retomarVenta = () => {
+    setAvisoPendiente(false);
+    let guardada: string | null = null;
+    if (claveNota) {
+      try { guardada = localStorage.getItem(claveNota); } catch { /* sin storage */ }
+    }
+    if (!guardada) return;
+    setNotaId(guardada);
+    void cargarNota(guardada);
+    searchRef.current?.focus();
+  };
+
+  const descartarVenta = () => {
+    setAvisoPendiente(false);
+    if (claveNota) {
+      try { localStorage.removeItem(claveNota); } catch { /* sin storage */ }
+    }
+  };
+
   const total = items.reduce((sum, i) => sum + Number(i.subtotal ?? 0), 0);
 
   const productosPorCodigo = useMemo(
@@ -348,6 +432,7 @@ export function PosPage({ session }: { session: SessionProp }) {
     const texto = query.trim();
     const q = texto.toLowerCase();
     if (!q) {
+      if (highlighted === null) return;
       const prod = visibles[Math.min(highlighted, visibles.length - 1)];
       if (prod) agregar(prod);
       return;
@@ -402,7 +487,8 @@ export function PosPage({ session }: { session: SessionProp }) {
         searchRef.current?.focus();
         setQuery(q => q + ch);
       },
-      mover: (d) => setHighlighted(i => Math.max(0, Math.min(i + d, visibles.length - 1))),
+      mover: (d) => setHighlighted(i =>
+        i === null ? (d > 0 ? 0 : null) : Math.max(0, Math.min(i + d, visibles.length - 1))),
       cantidad: (d) => { const l = lineaSeleccionada(); if (l) cambiarCantidad(l, d); },
       alternar: () => { const l = lineaSeleccionada(); if (l) alternarModalidad(l); },
       quitar: () => { const l = lineaSeleccionada(); if (l) quitar(l); },
@@ -606,6 +692,35 @@ export function PosPage({ session }: { session: SessionProp }) {
       {/* ─── Izquierda: búsqueda + categorías + grilla ─── */}
       {/* pb: la barra fija "items / total / COBRAR" no tapa el último producto */}
       <div className="flex flex-col gap-3 min-w-0 pb-40 lg:pb-0">
+        {avisoPendiente && (
+          <div
+            role="status"
+            data-testid="pos-aviso-venta-pendiente"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-[var(--border)] bg-[var(--card)] px-4 py-3"
+          >
+            <p className="text-base font-medium text-[var(--body)]">Tiene una venta sin terminar.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="brand"
+                className="h-12 px-4 text-base font-bold lg:h-8 lg:px-3 lg:text-sm"
+                onClick={retomarVenta}
+                data-testid="pos-retomar"
+              >
+                Retomar
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-12 px-4 text-base font-bold lg:h-8 lg:px-3 lg:text-sm"
+                onClick={descartarVenta}
+                data-testid="pos-descartar"
+              >
+                Descartar
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-[var(--body-subtle)]" />
           <input
@@ -616,8 +731,8 @@ export function PosPage({ session }: { session: SessionProp }) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => {
-              if (e.key === 'ArrowDown') { e.preventDefault(); setHighlighted(i => Math.min(i + 1, visibles.length - 1)); }
-              else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlighted(i => Math.max(i - 1, 0)); }
+              if (e.key === 'ArrowDown') { e.preventDefault(); setHighlighted(i => i === null ? 0 : Math.min(i + 1, visibles.length - 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlighted(i => i === null ? null : Math.max(i - 1, 0)); }
               else if (e.key === 'Enter') { e.preventDefault(); void agregarDesdeBusqueda(); }
               else if (e.key === 'Escape') { e.preventDefault(); setQuery(''); }
             }}
@@ -643,7 +758,7 @@ export function PosPage({ session }: { session: SessionProp }) {
               <button
                 key={c || 'todas'}
                 type="button"
-                onClick={() => { setCat(c); setHighlighted(0); }}
+                onClick={() => { setCat(c); setHighlighted(arranqueLimpio ? null : 0); }}
                 className={`h-10 px-4 rounded-full border text-sm font-bold whitespace-nowrap ${
                   cat === c
                     ? 'bg-[var(--primary)] text-primary-foreground border-transparent'
@@ -665,7 +780,7 @@ export function PosPage({ session }: { session: SessionProp }) {
               disabled={busy}
               onClick={() => agregar(p)}
               className={`text-left bg-[var(--card)] border rounded-card overflow-hidden hover:brightness-105 focus:outline-none transition disabled:opacity-60 ${
-                i === highlighted ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]' : 'border-[var(--border)]'
+                highlighted !== null && i === highlighted ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]' : 'border-[var(--border)]'
               }`}
             >
               <div className="relative aspect-square bg-[var(--muted)]">

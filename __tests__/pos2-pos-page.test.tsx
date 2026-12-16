@@ -24,6 +24,7 @@ jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mock
   'tienda-mayor-online': true,
   'tienda-portada-v2': true,
   'pos-v1': true,
+  'pos-arranque-limpio': false,
 }));
 
 const fetchMock = jest.fn();

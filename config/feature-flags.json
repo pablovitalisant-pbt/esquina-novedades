@@ -24,5 +24,6 @@
   "pedidos-pdf": true,
   "pedidos-entrega": true,
   "producto-historial": true,
-  "notas-venta-por-dia": true
+  "notas-venta-por-dia": true,
+  "pos-arranque-limpio": false
 }

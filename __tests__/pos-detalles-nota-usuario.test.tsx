@@ -10,6 +10,8 @@ import { PosPage } from '@/app/(app)/pos/client_page';
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
 jest.mock('@/components/ImageWithFallback', () => ({ ImageWithFallback: () => null }));
+// Fija el comportamiento previo a pos5-arranque: retoma la nota guardada al abrir.
+jest.mock('@/config/feature-flags.json', () => ({ 'pos-arranque-limpio': false }));
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
 

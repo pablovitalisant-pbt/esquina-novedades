@@ -2,10 +2,26 @@
 
 import { ErrorApi } from './api-error';
 
+/**
+ * Numero finito de un campo de respuesta (Neon puede devolver numeros como
+ * string). Rechaza null, undefined, booleanos y strings vacios.
+ */
+export function numeroFinito(valor: unknown): number | undefined {
+  if (typeof valor !== 'number' && typeof valor !== 'string') return undefined;
+  if (typeof valor === 'string' && valor.trim() === '') return undefined;
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /** Error HTTP con el mensaje que devolvio el servidor ('' si no traia uno). */
 export class ErrorNota extends ErrorApi {
-  constructor(message: string) {
+  disponible?: number;
+  solicitado?: number;
+
+  constructor(message: string, datos?: { disponible?: number; solicitado?: number }) {
     super(message, 'ErrorNota');
+    if (datos?.disponible !== undefined) this.disponible = datos.disponible;
+    if (datos?.solicitado !== undefined) this.solicitado = datos.solicitado;
   }
 }
 
@@ -69,7 +85,14 @@ export async function agregarItem<T = { id: string }>(
   });
   if (!res.ok) {
     // Un body no parseable propaga el error de parseo (igual que antes).
-    throw new ErrorNota(await mensajeErrorRespuesta(res));
+    const err = (await res.json()) as
+      | { error?: unknown; disponible?: unknown; solicitado?: unknown }
+      | null;
+    const mensaje = typeof err?.error === 'string' ? err.error : '';
+    throw new ErrorNota(mensaje, {
+      disponible: numeroFinito(err?.disponible),
+      solicitado: numeroFinito(err?.solicitado),
+    });
   }
   return (await res.json()) as T;
 }

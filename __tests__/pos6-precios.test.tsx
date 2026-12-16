@@ -18,6 +18,7 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), warn
 jest.mock('@/components/ImageWithFallback', () => ({ ImageWithFallback: () => null }));
 jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mockFlags').mockFlags({
   'pos-precio-editable': true,
+  'pos-aviso-stock': false,
 }));
 
 const mockFlags = flags as unknown as Record<string, boolean>;

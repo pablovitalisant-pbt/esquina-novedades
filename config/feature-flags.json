@@ -26,5 +26,6 @@
   "producto-historial": true,
   "notas-venta-por-dia": true,
   "pos-arranque-limpio": false,
-  "pos-precio-editable": false
+  "pos-precio-editable": false,
+  "pos-aviso-stock": false
 }

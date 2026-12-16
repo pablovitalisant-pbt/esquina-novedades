@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { ImageWithFallback } from '@/components/ImageWithFallback';
 import { PosClienteDialog, type ClientePos } from '@/components/PosClienteDialog';
 import { PosCobrarDialog } from '@/components/PosCobrarDialog';
+import { PosStockDialog } from '@/components/PosStockDialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { formatCLP, formatItems } from '@/lib/utils';
 import { puedeVenderMayor } from '@/lib/precio-mayor';
-import { agregarItem, crearNota, ErrorNota } from '@/lib/api-notas';
+import { agregarItem, crearNota, ErrorNota, numeroFinito } from '@/lib/api-notas';
 import { banderas } from '@/lib/flags';
 import type { Producto, SessionProp } from '@/types';
 
@@ -36,6 +37,8 @@ export function PosPage({ session }: { session: SessionProp }) {
   // pos-precio-editable: el vendedor puede cambiar el precio unitario de una
   // línea (solo en esa nota) y la tarjeta muestra menor y mayor.
   const precioEditable = banderas['pos-precio-editable'] === true;
+  // pos-aviso-stock: stock insuficiente abre un diálogo con disponible y solicitado.
+  const stockAvisoFlag = banderas['pos-aviso-stock'] === true;
   // Sin id de usuario no hay clave: no se persiste la venta en curso.
   const usuarioId = session?.user?.id == null ? '' : String(session.user.id);
   const claveNota = usuarioId ? `${LS_KEY}:${usuarioId}` : null;
@@ -55,6 +58,12 @@ export function PosPage({ session }: { session: SessionProp }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [cobrarOpen, setCobrarOpen] = useState(false);
+  const [stockAviso, setStockAviso] = useState<{
+    codigo: string;
+    nombre: string;
+    disponible: number;
+    solicitado: number;
+  } | null>(null);
 
   // pos3 — cliente de la venta (null = sin elegir → mesón al crear la nota).
   const [cliente, setCliente] = useState<ClientePos | null>(null);
@@ -292,6 +301,20 @@ export function PosPage({ session }: { session: SessionProp }) {
     });
     if (!res.ok) {
       const err = await res.json();
+      if (stockAvisoFlag && res.status === 400 && err?.error === 'Stock insuficiente') {
+        const disponible = numeroFinito(err.disponible);
+        const solicitado = numeroFinito(err.solicitado);
+        if (disponible !== undefined && solicitado !== undefined) {
+          const linea = items.find(i => i.id === itemId);
+          setStockAviso({
+            codigo: linea?.codigo ?? '',
+            nombre: linea?.descripcion ?? linea?.codigo ?? '',
+            disponible,
+            solicitado,
+          });
+          return false;
+        }
+      }
       toast.error(err.error || mensaje);
       return false;
     }
@@ -336,6 +359,14 @@ export function PosPage({ session }: { session: SessionProp }) {
       await cargarNota(id);
     } catch (e) {
       if (!(e instanceof ErrorNota)) throw e;
+      if (
+        stockAvisoFlag &&
+        e.disponible !== undefined && e.solicitado !== undefined &&
+        Number.isFinite(e.disponible) && Number.isFinite(e.solicitado)
+      ) {
+        setStockAviso({ codigo: prod.codigo, nombre: prod.detalle ?? prod.codigo, disponible: e.disponible, solicitado: e.solicitado });
+        return;
+      }
       toast.error(e.message || 'No se pudo agregar el producto');
     }
   });
@@ -508,6 +539,13 @@ export function PosPage({ session }: { session: SessionProp }) {
     const idx = 0;
     const exacto = catalogo.find(p => p.codigo.toLowerCase() === q);
     if (exacto && soloStock && Number(exacto.saldo) <= 0) {
+      if (stockAvisoFlag) {
+        const disponible = numeroFinito(exacto.saldo);
+        if (disponible !== undefined) {
+          setStockAviso({ codigo: exacto.codigo, nombre: exacto.detalle ?? exacto.codigo, disponible, solicitado: 1 });
+          return;
+        }
+      }
       toast.error(`Sin stock: ${exacto.codigo}`);
       return;
     }
@@ -536,7 +574,7 @@ export function PosPage({ session }: { session: SessionProp }) {
   useEffect(() => {
     atajosRef.current = {
       vacia: query.trim() === '',
-      bloqueado: cobrarOpen || clienteOpen,
+      bloqueado: cobrarOpen || clienteOpen || !!stockAviso,
       escribir: (ch) => {
         searchRef.current?.focus();
         setQuery(q => q + ch);
@@ -593,6 +631,26 @@ export function PosPage({ session }: { session: SessionProp }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const cerrarStock = useCallback(() => {
+    setStockAviso(null);
+    setTimeout(() => searchRef.current?.focus(), 0);
+  }, []);
+
+  // pos-aviso-stock: con el aviso abierto el teclado queda capturado en la
+  // ventana (fase capture): un lector de código de barras no llega al buscador
+  // ni dispara atajos; Enter/Escape cierran y ese Enter no repite la acción.
+  useEffect(() => {
+    if (!stockAviso) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
+      if (e.key === 'Enter' || e.key === 'Escape') cerrarStock();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [stockAviso, cerrarStock]);
 
   const fila = (item: ItemNota) => {
     const mayor = item.modalidad === 'mayor';
@@ -939,6 +997,8 @@ export function PosPage({ session }: { session: SessionProp }) {
         onNuevaVenta={resetearVenta}
         onPagado={aplicado => setPagado(p => p + aplicado)}
       />
+
+      <PosStockDialog aviso={stockAviso} onClose={cerrarStock} />
     </div>
   );
 }

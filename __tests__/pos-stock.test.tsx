@@ -13,6 +13,7 @@ import { PosPage } from '@/app/(app)/pos/client_page';
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
 jest.mock('@/components/ImageWithFallback', () => ({ ImageWithFallback: () => null }));
+jest.mock('@/config/feature-flags.json', () => ({ 'pos-arranque-limpio': false, 'pos-precio-editable': false, 'pos-aviso-stock': false }));
 
 const fetchMock = jest.fn();
 global.fetch = fetchMock as any;

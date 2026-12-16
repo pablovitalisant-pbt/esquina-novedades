@@ -81,7 +81,7 @@ describe('manifest start_url según flag', () => {
 
   test('flag ON -> /pos', () => {
     jest.doMock('@/config/feature-flags.json', () =>
-      require('@/__tests__/helpers/mockFlags').mockFlags({ 'pos-v1': true })
+      require('@/__tests__/helpers/mockFlags').mockFlags({ 'pos-v1': true, 'pos-arranque-limpio': false, 'pos-precio-editable': false, 'pos-aviso-stock': false })
     );
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const manifest = require('@/app/manifest').default;
@@ -90,7 +90,7 @@ describe('manifest start_url según flag', () => {
 
   test('flag OFF -> /precios', () => {
     jest.doMock('@/config/feature-flags.json', () =>
-      require('@/__tests__/helpers/mockFlags').mockFlags({ 'pos-v1': false })
+      require('@/__tests__/helpers/mockFlags').mockFlags({ 'pos-v1': false, 'pos-arranque-limpio': false, 'pos-precio-editable': false, 'pos-aviso-stock': false })
     );
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const manifest = require('@/app/manifest').default;

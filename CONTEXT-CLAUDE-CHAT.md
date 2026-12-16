@@ -175,3 +175,7 @@ jest (liberarReservasVencidas toca la BD TEST compartida).
 ## Estado 2026-12-07
 - Ultimo slice: tienda-barra-fija (1d16d9c), en produccion.
 - Ultimo audit: ponytail/2026-12-07-tienda-barra-fija — docs/audits/ponytail-audit-2026-12-07.md. Pendiente lim1 (hallazgos aceptados + cache de jest en TEMP).
+
+## Estado 2026-12-16
+
+Publicados y activos en el POS: `pos-arranque-limpio` (abre vacío, ofrece retomar; BUG-019), `pos-precio-editable` (precio por línea solo para esa venta y precios menor/mayor en las tarjetas) y `pos-aviso-stock` (diálogo grande). Audit ponytail en `docs/audits/ponytail-audit-2026-12-16.md` (sin críticos). No revisado visualmente en navegador: QA de UI no activado.

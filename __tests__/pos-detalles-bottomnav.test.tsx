@@ -15,7 +15,12 @@ jest.mock('next-auth/react', () => ({
   signOut: jest.fn(),
 }));
 jest.mock('next/navigation', () => ({ usePathname: jest.fn() }));
-jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mockFlags').mockFlags({ 'pos-v1': true }));
+jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mockFlags').mockFlags({
+  'pos-v1': true,
+  'pos-arranque-limpio': false,
+  'pos-precio-editable': false,
+  'pos-aviso-stock': false,
+}));
 
 const mockFlags = flags as unknown as Record<string, boolean>;
 
@@ -28,6 +33,9 @@ function sesionCon(rol: string) {
 
 beforeEach(() => {
   mockFlags['pos-v1'] = true;
+  mockFlags['pos-arranque-limpio'] = false;
+  mockFlags['pos-precio-editable'] = false;
+  mockFlags['pos-aviso-stock'] = false;
   (usePathname as jest.Mock).mockReturnValue('/');
 });
 

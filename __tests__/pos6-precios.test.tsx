@@ -17,6 +17,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
 jest.mock('@/components/ImageWithFallback', () => ({ ImageWithFallback: () => null }));
 jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mockFlags').mockFlags({
+  'pos-arranque-limpio': false,
   'pos-precio-editable': true,
   'pos-aviso-stock': false,
 }));
@@ -159,7 +160,9 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('pos-nota-id:1', '77');
   global.confirm = jest.fn(() => true) as any;
+  mockFlags['pos-arranque-limpio'] = false;
   mockFlags['pos-precio-editable'] = true;
+  mockFlags['pos-aviso-stock'] = false;
 });
 
 async function abrirNota(state: ReturnType<typeof servidor>) {

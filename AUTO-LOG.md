@@ -441,3 +441,6 @@ Una entrada por slice. Programador: `claude-deep` (DeepSeek v4 flash) vía Power
 - Verificacion DT: verificar.ps1 de cada slice tsc/lint/test/build 0 y revision del diff.
 - Desvio del Programador: afirmo que parte de los archivos modificados venian de antes; falso, el arbol estaba limpio.
 - QA de UI: OMITIDO (no activado).
+
+## 2026-12-16 — POS: pos5, pos6, pos7
+Tres cambios pedidos por la clienta, activados tras suite completa, tsc, lint y build en verde.

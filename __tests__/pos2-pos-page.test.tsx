@@ -25,6 +25,7 @@ jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mock
   'tienda-portada-v2': true,
   'pos-v1': true,
   'pos-arranque-limpio': false,
+  'pos-precio-editable': false,
 }));
 
 const fetchMock = jest.fn();

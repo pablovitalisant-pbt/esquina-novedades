@@ -25,5 +25,6 @@
   "pedidos-entrega": true,
   "producto-historial": true,
   "notas-venta-por-dia": true,
-  "pos-arranque-limpio": false
+  "pos-arranque-limpio": false,
+  "pos-precio-editable": false
 }

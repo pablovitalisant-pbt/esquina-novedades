@@ -17,6 +17,7 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), warn
 jest.mock('@/components/ImageWithFallback', () => ({ ImageWithFallback: () => null }));
 jest.mock('@/config/feature-flags.json', () => require('@/__tests__/helpers/mockFlags').mockFlags({
   'pos-arranque-limpio': true,
+  'pos-precio-editable': false,
 }));
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });

@@ -33,6 +33,9 @@ export function PosPage({ session }: { session: SessionProp }) {
   // pos-arranque-limpio: el POS abre vacío; la nota guardada solo se ofrece
   // retomar cuando sigue siendo cobrable. Apagado conserva el comportamiento previo.
   const arranqueLimpio = banderas['pos-arranque-limpio'] === true;
+  // pos-precio-editable: el vendedor puede cambiar el precio unitario de una
+  // línea (solo en esa nota) y la tarjeta muestra menor y mayor.
+  const precioEditable = banderas['pos-precio-editable'] === true;
   // Sin id de usuario no hay clave: no se persiste la venta en curso.
   const usuarioId = session?.user?.id == null ? '' : String(session.user.id);
   const claveNota = usuarioId ? `${LS_KEY}:${usuarioId}` : null;
@@ -61,6 +64,8 @@ export function PosPage({ session }: { session: SessionProp }) {
   const [pagado, setPagado] = useState(0);
   // Saldo que informa la API de la nota (incluye pagos previos); null = usar total.
   const [saldoNota, setSaldoNota] = useState<number | null>(null);
+  // La última recarga de la nota falló: el total/saldo local puede estar viejo.
+  const [saldoDesconocido, setSaldoDesconocido] = useState(false);
   const mesonIdRef = useRef<string | null>(null);
 
   // Nota guardada que se puede retomar (solo con pos-arranque-limpio).
@@ -74,24 +79,34 @@ export function PosPage({ session }: { session: SessionProp }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const cargarNota = useCallback(async (id: string) => {
+  const cargarNota = useCallback(async (id: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/notas-venta/${id}`);
       if (res.status === 404) {
         setNotaId(null);
         setItems([]);
         setSaldoNota(null);
+        setSaldoDesconocido(false);
         if (claveNota) {
           try { localStorage.removeItem(claveNota); } catch { /* sin storage */ }
         }
-        return;
+        return true;
       }
-      if (!res.ok) { toast.error('No se pudo cargar la nota'); return; }
+      if (!res.ok) { toast.error('No se pudo cargar la nota'); setSaldoDesconocido(true); return false; }
       const data = await res.json();
       setItems(data.items ?? []);
-      setSaldoNota(typeof data.saldo_pendiente === 'number' ? data.saldo_pendiente : null);
+      // El saldo_pendiente del servidor ya descuenta todo lo pagado: reiniciar
+      // `pagado` evita restarlo dos veces al cobrar.
+      if (typeof data.saldo_pendiente === 'number') {
+        setSaldoNota(data.saldo_pendiente);
+        setPagado(0);
+      }
+      setSaldoDesconocido(false);
+      return true;
     } catch {
       toast.error('No se pudo cargar la nota');
+      setSaldoDesconocido(true);
+      return false;
     }
   }, [claveNota]);
 
@@ -372,6 +387,7 @@ export function PosPage({ session }: { session: SessionProp }) {
     setMesonFaltante(false);
     setPagado(0);
     setSaldoNota(null);
+    setSaldoDesconocido(false);
     if (claveNota) {
       try { localStorage.removeItem(claveNota); } catch { /* sin storage */ }
     }
@@ -382,8 +398,46 @@ export function PosPage({ session }: { session: SessionProp }) {
     resetearVenta();
   };
 
+  const fijarPrecio = (item: ItemNota, nuevo: number) => {
+    if (!notaId || !Number.isInteger(nuevo) || nuevo < 1 || nuevo === Number(item.precio)) return;
+    conBloqueo(async () => {
+      try {
+        const res = await fetch(`/api/notas-venta/${notaId}/items/${item.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ precio: nuevo }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          toast.error(err.error || 'No se pudo actualizar el precio');
+          await cargarNota(notaId);
+          return;
+        }
+        const data = await res.json().catch(() => null) as { precio?: unknown; subtotal?: unknown } | null;
+        setItems(prev => prev.map(i => i.id === item.id
+          ? {
+              ...i,
+              precio: typeof data?.precio === 'number' ? data.precio : nuevo,
+              subtotal: typeof data?.subtotal === 'number' ? data.subtotal : nuevo * Number(i.unidades),
+            }
+          : i));
+        setSelected(item.id);
+        await cargarNota(notaId);
+      } catch {
+        toast.error('No se pudo actualizar el precio');
+        await cargarNota(notaId);
+      }
+    });
+  };
+
   const cobrar = () => {
-    if (!notaId || items.length === 0 || busy) return;
+    // busyRef se marca de forma síncrona al iniciar un PATCH: un blur + click
+    // (o F9/Ctrl+Enter) no puede abrir el cobro mientras el precio se guarda.
+    if (!notaId || items.length === 0 || busy || busyRef.current) return;
+    if (precioEditable && saldoDesconocido) {
+      toast.error('No se pudo actualizar la nota. Vuelve a intentar antes de cobrar.');
+      return;
+    }
     setCobrarOpen(true);
   };
 
@@ -554,9 +608,24 @@ export function PosPage({ session }: { session: SessionProp }) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="font-bold text-sm leading-tight break-words lg:text-[13px]">{item.descripcion ?? item.codigo}</p>
-            <p className="text-xs leading-tight text-[var(--body-subtle)]">
-              {item.codigo} · {formatCLP(Number(item.precio))} / unidad
-            </p>
+            {precioEditable ? (
+              <div className="flex flex-wrap items-center gap-1 text-xs leading-tight text-[var(--body-subtle)]">
+                <span>{item.codigo} ·</span>
+                <PrecioInput
+                  key={`${item.id}-${Number(item.precio)}`}
+                  valor={Number(item.precio)}
+                  codigo={item.codigo}
+                  disabled={busy}
+                  onCommit={(n) => fijarPrecio(item, n)}
+                  onDone={() => searchRef.current?.focus()}
+                />
+                <span>/ unidad</span>
+              </div>
+            ) : (
+              <p className="text-xs leading-tight text-[var(--body-subtle)]">
+                {item.codigo} · {formatCLP(Number(item.precio))} / unidad
+              </p>
+            )}
           </div>
           <p className="font-extrabold text-[var(--heading)] whitespace-nowrap text-sm leading-tight">{formatCLP(Number(item.subtotal))}</p>
         </div>
@@ -659,6 +728,11 @@ export function PosPage({ session }: { session: SessionProp }) {
             {formatCLP(total)}
           </span>
         </div>
+        {precioEditable && saldoDesconocido && (
+          <p role="alert" className="mt-1 text-xs font-medium text-[var(--destructive)]" data-testid="pos-saldo-desconocido">
+            No se pudo actualizar la nota. Vuelve a intentar antes de cobrar.
+          </p>
+        )}
         <div className="mt-1 flex flex-col gap-2 lg:flex-row">
           <Button
             variant="brand"
@@ -794,8 +868,27 @@ export function PosPage({ session }: { session: SessionProp }) {
               </div>
               <div className="p-3">
                 <p className="font-bold text-sm leading-tight line-clamp-2 min-h-10">{p.detalle ?? p.codigo}</p>
-                <p className="text-[10px] uppercase tracking-wide text-[var(--body-subtle)] mt-1">Por menor</p>
-                <p className="text-lg font-extrabold text-[var(--heading)]">{formatCLP(Number(p.prcventa))}</p>
+                {precioEditable ? (
+                  <div className="mt-1 flex flex-col gap-0.5 min-w-0">
+                    <div className="flex items-baseline justify-between gap-1">
+                      <span className="text-[10px] uppercase tracking-wide text-[var(--body-subtle)]">Por menor</span>
+                      <span className="text-lg font-extrabold text-[var(--heading)] tabular-nums">{formatCLP(Number(p.prcventa))}</span>
+                    </div>
+                    {puedeVenderMayor(p) ? (
+                      <div className="flex items-baseline justify-between gap-1">
+                        <span className="text-[10px] uppercase tracking-wide text-[var(--body-subtle)]">Por mayor</span>
+                        <span className="text-base font-extrabold text-[var(--heading)] tabular-nums">{formatCLP(Number(p.precio_mayor))}</span>
+                      </div>
+                    ) : (
+                      <p className="text-[10px] text-[var(--body-subtle)]">Sin precio por mayor</p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-[10px] uppercase tracking-wide text-[var(--body-subtle)] mt-1">Por menor</p>
+                    <p className="text-lg font-extrabold text-[var(--heading)]">{formatCLP(Number(p.prcventa))}</p>
+                  </>
+                )}
                 <p className="text-xs text-[var(--body-subtle)]">stock {Number(p.saldo)}</p>
               </div>
             </button>
@@ -847,6 +940,56 @@ export function PosPage({ session }: { session: SessionProp }) {
         onPagado={aplicado => setPagado(p => p + aplicado)}
       />
     </div>
+  );
+}
+
+/** Precio unitario editable: escribe y Enter/blur confirma; inválido o Escape vuelve al anterior. */
+function PrecioInput({ valor, codigo, disabled, onCommit, onDone }: {
+  valor: number; codigo: string; disabled: boolean;
+  onCommit: (n: number) => void; onDone: () => void;
+}) {
+  const [txt, setTxt] = useState(String(valor));
+  const cancelarRef = useRef(false);
+  const saltarBlurRef = useRef(false);
+  const confirmar = () => {
+    const n = Number(txt);
+    if (n < 1 || n === valor) { setTxt(String(valor)); return; }
+    onCommit(n);
+  };
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={txt}
+      disabled={disabled}
+      data-testid={`pos-precio-${codigo}`}
+      aria-label={`Precio unitario de ${codigo}`}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setTxt(e.target.value.replace(/\D/g, '').slice(0, 8))}
+      onBlur={() => {
+        if (saltarBlurRef.current) { saltarBlurRef.current = false; return; }
+        if (cancelarRef.current) { cancelarRef.current = false; setTxt(String(valor)); return; }
+        confirmar();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saltarBlurRef.current = true;
+          confirmar();
+          e.currentTarget.blur();
+          saltarBlurRef.current = false;
+          onDone();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelarRef.current = true;
+          setTxt(String(valor));
+          e.currentTarget.blur();
+          onDone();
+        }
+      }}
+      className="h-12 w-24 rounded-md border border-[var(--border)] bg-[var(--card)] px-2 text-center text-base font-extrabold tabular-nums text-[var(--heading)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] lg:h-6 lg:w-16 lg:text-xs"
+    />
   );
 }
 
